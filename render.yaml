@@ -1,17 +1,9 @@
 services:
   # PostgreSQL Database
-  - type: pserv
+  - type: postgres
     name: pickmetrend-db
     plan: free
-    env: postgres
-    repo: https://github.com/render-examples/postgres-ssl
-    envVars:
-      - key: POSTGRES_USER
-        value: postgres
-      - key: POSTGRES_PASSWORD
-        generateValue: true
-      - key: POSTGRES_DB
-        value: pickmetrend
+    ipAllowList: []
 
   # Web service (Django application)
   - type: web
@@ -36,8 +28,7 @@ services:
       - key: USE_SQLITE
         value: false
       - key: DATABASE_URL
-        fromService:
-          type: pserv
+        fromDatabase:
           name: pickmetrend-db
           property: connectionString
       - key: DJANGO_SUPERUSER_USERNAME
