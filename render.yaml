@@ -1,10 +1,10 @@
-services:
-  # PostgreSQL Database
-  - type: postgres
-    name: pickmetrend-db
+databases:
+  - name: pickmetrend-db
     plan: free
-    ipAllowList: []
+    databaseName: pickmetrend
+    user: postgres
 
+services:
   # Web service (Django application)
   - type: web
     name: pickmetrend-web
