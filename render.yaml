@@ -2,7 +2,7 @@ databases:
   - name: pickmetrend-db
     plan: free
     databaseName: pickmetrend
-    user: postgres
+    user: pickmetrend_user
 
 services:
   # Web service (Django application)
