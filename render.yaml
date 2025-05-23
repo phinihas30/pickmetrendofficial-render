@@ -1,11 +1,27 @@
 services:
+  # PostgreSQL Database
+  - type: pserv
+    name: pickmetrend-db
+    plan: free
+    env: postgres
+    repo: https://github.com/render-examples/postgres-ssl
+    envVars:
+      - key: POSTGRES_USER
+        value: postgres
+      - key: POSTGRES_PASSWORD
+        generateValue: true
+      - key: POSTGRES_DB
+        value: pickmetrend
+
   # Web service (Django application)
   - type: web
     name: pickmetrend-web
     env: python
-
     buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
-    startCommand: gunicorn dropshipping_backend.wsgi:application
+    startCommand: >
+      sh -c 'python manage.py migrate &&
+             python manage.py createsu &&
+             gunicorn dropshipping_backend.wsgi:application'
     envVars:
       - key: PYTHON_VERSION
         value: 3.9.0
@@ -18,4 +34,15 @@ services:
       - key: SENDGRID_API_KEY
         value: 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
       - key: USE_SQLITE
-        value: true
+        value: false
+      - key: DATABASE_URL
+        fromService:
+          type: pserv
+          name: pickmetrend-db
+          property: connectionString
+      - key: DJANGO_SUPERUSER_USERNAME
+        value: admin
+      - key: DJANGO_SUPERUSER_EMAIL
+        value: admin@pickmetrend.com
+      - key: DJANGO_SUPERUSER_PASSWORD
+        generateValue: true
