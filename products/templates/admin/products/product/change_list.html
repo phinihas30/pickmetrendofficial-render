@@ -1,0 +1,11 @@
+{% extends "admin/change_list.html" %}
+{% load i18n admin_urls %}
+
+{% block object-tools-items %}
+    <li>
+        <a href="{% url 'admin:sync-products' %}" class="addlink">
+            {% trans 'Sync Products' %}
+        </a>
+    </li>
+    {{ block.super }}
+{% endblock %}

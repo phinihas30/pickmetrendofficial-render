@@ -1,0 +1,21 @@
+services:
+  # Web service (Django application)
+  - type: web
+    name: pickmetrend-web
+    env: python
+
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: gunicorn dropshipping_backend.wsgi:application
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.9.0
+      - key: DEBUG
+        value: false
+      - key: DJANGO_SETTINGS_MODULE
+        value: dropshipping_backend.settings
+      - key: SECRET_KEY
+        generateValue: true
+      - key: SENDGRID_API_KEY
+        value: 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
+      - key: USE_SQLITE
+        value: true
