@@ -12,9 +12,13 @@ services:
     buildCommand: >
       pip install --upgrade pip &&
       pip install -r requirements.txt &&
+      mkdir -p /opt/render/project/src/ &&
+      cp -r . /opt/render/project/src/ &&
+      cd /opt/render/project/src/ &&
       python manage.py collectstatic --noinput
     startCommand: >
-      sh -c 'python manage.py migrate &&
+      sh -c 'cd /opt/render/project/src &&
+             python manage.py migrate &&
              python manage.py createsu &&
              gunicorn dropshipping_backend.wsgi:application'
     envVars:
