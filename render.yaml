@@ -13,6 +13,7 @@ services:
       pip install --upgrade pip &&
       pip install -r requirements.txt &&
       mkdir -p /opt/render/project/src/ &&
+      rm -rf /opt/render/project/src/manage.py /opt/render/project/src/dropshipping_backend &&
       ln -sf $(pwd)/manage.py /opt/render/project/src/manage.py &&
       ln -sf $(pwd)/dropshipping_backend /opt/render/project/src/dropshipping_backend &&
       python manage.py collectstatic --noinput
