@@ -1,6 +1,5 @@
 databases:
   - name: pickmetrend-db
-    plan: free
     databaseName: pickmetrend
     user: pickmetrend_user
 
@@ -9,14 +8,12 @@ services:
   - type: web
     name: pickmetrend-web
     env: python
-    buildCommand: >
-      pip install --upgrade pip &&
-      pip install -r requirements.txt &&
-      python manage.py collectstatic --noinput
+    buildCommand: chmod +x render_build.sh && ./render_build.sh
     startCommand: >
-      python manage.py migrate &&
-      python manage.py createsu &&
-      gunicorn dropshipping_backend.wsgi:application
+      sh -c 'cd /opt/render/project/src &&
+             python manage.py migrate &&
+             python manage.py createsu &&
+             gunicorn dropshipping_backend.wsgi:application'
     envVars:
       - key: PYTHON_VERSION
         value: 3.9.0
@@ -29,8 +26,6 @@ services:
       - key: SENDGRID_API_KEY
         value: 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
       - key: USE_SQLITE
-        value: false
-      - key: USE_S3
         value: false
       - key: DATABASE_URL
         fromDatabase:
