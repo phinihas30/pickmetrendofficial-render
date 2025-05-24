@@ -10,13 +10,24 @@ services:
     name: pickmetrend-web
     env: python
     buildCommand: >
+      echo "=== DEBUG INFO ===" &&
+      echo "Current working directory: $(pwd)" &&
+      echo "Listing files:" &&
+      ls -la &&
+      echo "Finding manage.py:" &&
+      find . -name "manage.py" -type f &&
+      echo "=== STARTING BUILD ===" &&
       pip install --upgrade pip &&
       pip install -r requirements.txt &&
+      echo "=== RUNNING COLLECTSTATIC ===" &&
       python manage.py collectstatic --noinput
     startCommand: >
+      echo "=== STARTING APPLICATION ===" &&
+      echo "Current working directory: $(pwd)" &&
+      ls -la &&
       python manage.py migrate &&
       python manage.py createsu &&
-      gunicorn dropshipping_backend.wsgi:application
+      gunicorn dropshipping_backend.wsgi:application --bind 0.0.0.0:$PORT
     envVars:
       - key: PYTHON_VERSION
         value: 3.9.0
