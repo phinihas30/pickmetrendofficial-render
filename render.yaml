@@ -5,15 +5,23 @@ databases:
     user: pickmetrend_user
 
 services:
-  # Web service (Django application)
   - type: web
     name: pickmetrend-web
     env: python
     buildCommand: >
+      echo "=== COPYING FILES TO EXPECTED LOCATION ===" &&
+      mkdir -p /opt/render/project/src &&
+      cp -r . /opt/render/project/src/ &&
+      cd /opt/render/project/src &&
+      echo "=== VERIFYING FILES ===" &&
+      ls -la &&
+      echo "=== INSTALLING DEPENDENCIES ===" &&
       pip install --upgrade pip &&
       pip install -r requirements.txt &&
+      echo "=== RUNNING COLLECTSTATIC ===" &&
       python manage.py collectstatic --noinput
     startCommand: >
+      cd /opt/render/project/src &&
       python manage.py migrate &&
       python manage.py createsu &&
       gunicorn dropshipping_backend.wsgi:application
