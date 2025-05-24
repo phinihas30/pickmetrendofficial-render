@@ -595,39 +595,15 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(ProductImage)
 class ProductImageAdmin(admin.ModelAdmin):
-    form = ProductImageForm
-    list_display = ['product', 'is_primary', 'has_image', 'image_preview', 'created_at']
+    list_display = ['product', 'is_primary', 'has_image', 'created_at']
     list_filter = ['is_primary']
     search_fields = ['product__name', 'alt_text']
-    readonly_fields = ['image_preview']
+    fields = ['product', 'image_url', 'alt_text', 'is_primary']
 
     def has_image(self, obj):
-        return bool(obj.image) or bool(obj.image_url)
+        return bool(getattr(obj, 'image_url', None))
     has_image.boolean = True
     has_image.short_description = 'Has Image'
-
-    def image_preview(self, obj):
-        # First try to use image_url if available
-        if obj.image_url:
-            return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image_url)
-        # Then try to use the local image
-        elif obj.image:
-            try:
-                return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image.url)
-            except Exception as e:
-                return f"Error: {str(e)}"
-        return "No image"
-    image_preview.short_description = 'Preview'
-
-    def save_model(self, request, obj, form, change):
-        """
-        Custom save method to handle image URLs
-        """
-        # If image_url is provided but image is a URL string, clear image to avoid errors
-        if obj.image_url and isinstance(obj.image, str) and obj.image.startswith(('http://', 'https://')):
-            obj.image = None
-
-        super().save_model(request, obj, form, change)
 
 
 @admin.register(ProductVariant)
