@@ -9,9 +9,10 @@ services:
     name: pickmetrend-web
     env: python
     buildCommand: >
-      echo "=== BUILD DEBUG INFO ===" &&
-      echo "Current directory: $(pwd)" &&
-      echo "Files in current directory:" &&
+      cd $RENDER_GIT_COMMIT_SHA_DIR &&
+      echo "=== CURRENT DIRECTORY ===" &&
+      pwd &&
+      echo "=== FILES HERE ===" &&
       ls -la &&
       echo "=== INSTALLING DEPENDENCIES ===" &&
       pip install --upgrade pip &&
@@ -19,8 +20,9 @@ services:
       echo "=== RUNNING COLLECTSTATIC ===" &&
       python manage.py collectstatic --noinput
     startCommand: >
-      echo "=== STARTING APPLICATION ===" &&
-      echo "Current directory: $(pwd)" &&
+      cd $RENDER_GIT_COMMIT_SHA_DIR &&
+      echo "=== STARTING FROM ===" &&
+      pwd &&
       python manage.py migrate &&
       python manage.py createsu &&
       gunicorn dropshipping_backend.wsgi:application
