@@ -957,30 +957,30 @@ class PrintifyViewSet(viewsets.ViewSet):
             )
 
     @action(detail=False, methods=['post'], permission_classes=[permissions.AllowAny])
-    def test_admin_sync(self, request):
+    def force_sync_products(self, request):
         """
-        Test the admin sync functionality directly
+        Force sync products from Printify (simple version)
         """
         try:
-            from products.admin import ProductAdmin
-            from products.models import Product
+            from django.core.management import call_command
+            from io import StringIO
 
-            # Create a ProductAdmin instance
-            admin_instance = ProductAdmin(Product, None)
+            # Capture command output
+            out = StringIO()
 
-            # Run the sync
-            synced_count = admin_instance.sync_products_from_printify()
+            # Get limit from request
+            limit = request.data.get('limit', 5)
 
-            # Get current product count
-            total_products = Product.objects.count()
-            printify_products = Product.objects.filter(printify_id__isnull=False).count()
+            # Run the management command
+            call_command('force_sync_printify', limit=limit, stdout=out)
+
+            # Get the output
+            output = out.getvalue()
 
             return Response({
                 'status': 'success',
-                'synced_count': synced_count,
-                'total_products': total_products,
-                'printify_products': printify_products,
-                'message': f'Successfully synced {synced_count} products from Printify'
+                'message': 'Sync completed successfully',
+                'output': output
             })
 
         except Exception as e:
