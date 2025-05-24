@@ -263,7 +263,9 @@ CORS_ALLOWED_ORIGINS = [
     "https://pickmetrend.com",
     "https://*.pickmetrend.com",
     "https://*.elasticbeanstalk.com",
-    "https://*.amazonaws.com"
+    "https://*.amazonaws.com",
+    "https://*.onrender.com",
+    "https://pickmetrend-frontend.onrender.com"
 ]
 
 # In development, allow all origins
