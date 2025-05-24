@@ -9,7 +9,13 @@ services:
   - type: web
     name: pickmetrend-web
     env: python
-    buildCommand: chmod +x render_build.sh && ./render_build.sh
+    buildCommand: >
+      pip install --upgrade pip &&
+      pip install -r requirements.txt &&
+      mkdir -p /opt/render/project/src/ &&
+      ln -sf $(pwd)/manage.py /opt/render/project/src/manage.py &&
+      ln -sf $(pwd)/dropshipping_backend /opt/render/project/src/dropshipping_backend &&
+      python manage.py collectstatic --noinput
     startCommand: >
       sh -c 'cd /opt/render/project/src &&
              python manage.py migrate &&
