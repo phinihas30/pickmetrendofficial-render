@@ -4,19 +4,14 @@ databases:
     user: pickmetrend_user
 
 services:
-  # Web service (Django application)
   - type: web
     name: pickmetrend-web
     env: python
-    buildCommand: chmod +x render_build.sh && ./render_build.sh
-    startCommand: >
-      sh -c 'cd /opt/render/project/src &&
-             python manage.py migrate &&
-             python manage.py createsu &&
-             gunicorn dropshipping_backend.wsgi:application'
+    buildCommand: pip install --upgrade pip && pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: chmod +x start.sh && ./start.sh
     envVars:
       - key: PYTHON_VERSION
-        value: 3.9.0
+        value: 3.11.0
       - key: DEBUG
         value: false
       - key: DJANGO_SETTINGS_MODULE
@@ -26,6 +21,8 @@ services:
       - key: SENDGRID_API_KEY
         value: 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
       - key: USE_SQLITE
+        value: false
+      - key: USE_S3
         value: false
       - key: DATABASE_URL
         fromDatabase:
