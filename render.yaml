@@ -9,12 +9,14 @@ services:
   - type: web
     name: pickmetrend-web
     env: python
-    buildCommand: chmod +x render_build.sh && ./render_build.sh
+    buildCommand: >
+      pip install --upgrade pip &&
+      pip install -r requirements.txt &&
+      python manage.py collectstatic --noinput
     startCommand: >
-      sh -c 'cd /opt/render/project/src &&
-             python manage.py migrate &&
-             python manage.py createsu &&
-             gunicorn dropshipping_backend.wsgi:application'
+      python manage.py migrate &&
+      python manage.py createsu &&
+      gunicorn dropshipping_backend.wsgi:application
     envVars:
       - key: PYTHON_VERSION
         value: 3.9.0
