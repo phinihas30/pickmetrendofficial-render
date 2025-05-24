@@ -78,3 +78,4 @@ prompt-toolkit==3.0.51
 wcwidth==0.2.13
 importlib-metadata==8.7.0
 zipp==3.21.0
+django-storages==1.14.2

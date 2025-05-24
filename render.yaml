@@ -9,26 +9,12 @@ services:
   - type: web
     name: pickmetrend-web
     env: python
-    buildCommand: >
-      echo "=== FINDING FILES ===" &&
-      find /opt/render -name "requirements.txt" -type f &&
-      find /opt/render -name "manage.py" -type f &&
-      echo "=== CURRENT DIRECTORY ===" &&
-      pwd &&
-      ls -la &&
-      echo "=== GOING TO REPO ROOT ===" &&
-      cd /opt/render/project/src &&
-      ls -la &&
-      echo "=== INSTALLING DEPENDENCIES ===" &&
-      pip install --upgrade pip &&
-      pip install -r requirements.txt &&
-      echo "=== RUNNING COLLECTSTATIC ===" &&
-      python manage.py collectstatic --noinput
+    buildCommand: chmod +x render_build.sh && ./render_build.sh
     startCommand: >
-      cd /opt/render/project/src &&
-      python manage.py migrate &&
-      python manage.py createsu &&
-      gunicorn dropshipping_backend.wsgi:application
+      sh -c 'cd /opt/render/project/src &&
+             python manage.py migrate &&
+             python manage.py createsu &&
+             gunicorn dropshipping_backend.wsgi:application'
     envVars:
       - key: PYTHON_VERSION
         value: 3.9.0
@@ -41,6 +27,8 @@ services:
       - key: SENDGRID_API_KEY
         value: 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
       - key: USE_SQLITE
+        value: false
+      - key: USE_S3
         value: false
       - key: DATABASE_URL
         fromDatabase:
