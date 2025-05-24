@@ -9,10 +9,14 @@ services:
     name: pickmetrend-web
     env: python
     buildCommand: >
-      cd $RENDER_GIT_COMMIT_SHA_DIR &&
+      echo "=== FINDING FILES ===" &&
+      find /opt/render -name "requirements.txt" -type f &&
+      find /opt/render -name "manage.py" -type f &&
       echo "=== CURRENT DIRECTORY ===" &&
       pwd &&
-      echo "=== FILES HERE ===" &&
+      ls -la &&
+      echo "=== GOING TO REPO ROOT ===" &&
+      cd /opt/render/project/src &&
       ls -la &&
       echo "=== INSTALLING DEPENDENCIES ===" &&
       pip install --upgrade pip &&
@@ -20,9 +24,7 @@ services:
       echo "=== RUNNING COLLECTSTATIC ===" &&
       python manage.py collectstatic --noinput
     startCommand: >
-      cd $RENDER_GIT_COMMIT_SHA_DIR &&
-      echo "=== STARTING FROM ===" &&
-      pwd &&
+      cd /opt/render/project/src &&
       python manage.py migrate &&
       python manage.py createsu &&
       gunicorn dropshipping_backend.wsgi:application
