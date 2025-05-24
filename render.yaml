@@ -10,11 +10,14 @@ services:
     name: pickmetrend-web
     env: python
     buildCommand: >
-      echo "=== COPYING FILES TO EXPECTED LOCATION ===" &&
-      mkdir -p /opt/render/project/src &&
-      cp -r . /opt/render/project/src/ &&
+      echo "=== FINDING FILES ===" &&
+      find /opt/render -name "requirements.txt" -type f &&
+      find /opt/render -name "manage.py" -type f &&
+      echo "=== CURRENT DIRECTORY ===" &&
+      pwd &&
+      ls -la &&
+      echo "=== GOING TO REPO ROOT ===" &&
       cd /opt/render/project/src &&
-      echo "=== VERIFYING FILES ===" &&
       ls -la &&
       echo "=== INSTALLING DEPENDENCIES ===" &&
       pip install --upgrade pip &&
