@@ -646,75 +646,6 @@ class PrintifyViewSet(viewsets.ViewSet):
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
 
-    @action(detail=False, methods=['get'], permission_classes=[permissions.AllowAny])
-    def debug_connection(self, request):
-        """
-        Debug Printify API connection and configuration
-        """
-        from django.conf import settings
-
-        debug_info = {
-            'configuration': {
-                'api_token_set': bool(getattr(settings, 'PRINTIFY_API_TOKEN', None)),
-                'shop_id': getattr(settings, 'PRINTIFY_SHOP_ID', 'Not set'),
-                'base_url': getattr(settings, 'PRINTIFY_API_BASE_URL', 'Not set'),
-            },
-            'api_tests': {}
-        }
-
-        try:
-            # Test API client initialization
-            if not self.client:
-                self.client = PrintifyAPIClient()
-            debug_info['api_tests']['client_init'] = 'Success'
-
-            # Test getting shops
-            try:
-                shops = self.client.get_shops()
-                debug_info['api_tests']['get_shops'] = {
-                    'status': 'Success',
-                    'count': len(shops) if isinstance(shops, list) else 'Unknown',
-                    'shops': shops[:3] if isinstance(shops, list) else str(shops)[:200]
-                }
-            except Exception as e:
-                debug_info['api_tests']['get_shops'] = {
-                    'status': 'Failed',
-                    'error': str(e)
-                }
-
-            # Test getting products
-            shop_id = getattr(settings, 'PRINTIFY_SHOP_ID', None)
-            if shop_id:
-                try:
-                    products = self.client.get_products(shop_id)
-                    if isinstance(products, dict) and 'data' in products:
-                        products_list = products['data']
-                    elif isinstance(products, list):
-                        products_list = products
-                    else:
-                        products_list = []
-
-                    debug_info['api_tests']['get_products'] = {
-                        'status': 'Success',
-                        'count': len(products_list),
-                        'products': [{'id': p.get('id'), 'title': p.get('title')} for p in products_list[:3]]
-                    }
-                except Exception as e:
-                    debug_info['api_tests']['get_products'] = {
-                        'status': 'Failed',
-                        'error': str(e)
-                    }
-            else:
-                debug_info['api_tests']['get_products'] = {
-                    'status': 'Skipped',
-                    'error': 'No shop ID configured'
-                }
-
-        except Exception as e:
-            debug_info['api_tests']['client_init'] = f'Failed: {str(e)}'
-
-        return Response(debug_info)
-
     @action(detail=False, methods=['post'], permission_classes=[permissions.AllowAny])
     def refresh_all_product_images(self, request):
         """
@@ -1024,3 +955,38 @@ class PrintifyViewSet(viewsets.ViewSet):
                 {'detail': f'Error importing Printify products: {str(e)}'},
                 status=status.HTTP_500_INTERNAL_SERVER_ERROR
             )
+
+    @action(detail=False, methods=['post'], permission_classes=[permissions.AllowAny])
+    def test_admin_sync(self, request):
+        """
+        Test the admin sync functionality directly
+        """
+        try:
+            from products.admin import ProductAdmin
+            from products.models import Product
+
+            # Create a ProductAdmin instance
+            admin_instance = ProductAdmin(Product, None)
+
+            # Run the sync
+            synced_count = admin_instance.sync_products_from_printify()
+
+            # Get current product count
+            total_products = Product.objects.count()
+            printify_products = Product.objects.filter(printify_id__isnull=False).count()
+
+            return Response({
+                'status': 'success',
+                'synced_count': synced_count,
+                'total_products': total_products,
+                'printify_products': printify_products,
+                'message': f'Successfully synced {synced_count} products from Printify'
+            })
+
+        except Exception as e:
+            import traceback
+            return Response({
+                'status': 'error',
+                'error': str(e),
+                'traceback': traceback.format_exc()
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
