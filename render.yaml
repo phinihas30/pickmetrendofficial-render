@@ -9,11 +9,9 @@ services:
     name: pickmetrend-web
     env: python
     buildCommand: >
-      echo "=== COPYING FILES TO EXPECTED LOCATION ===" &&
-      mkdir -p /opt/render/project/src &&
-      cp -r . /opt/render/project/src/ &&
-      cd /opt/render/project/src &&
-      echo "=== VERIFYING FILES ===" &&
+      echo "=== BUILD DEBUG INFO ===" &&
+      echo "Current directory: $(pwd)" &&
+      echo "Files in current directory:" &&
       ls -la &&
       echo "=== INSTALLING DEPENDENCIES ===" &&
       pip install --upgrade pip &&
@@ -21,7 +19,8 @@ services:
       echo "=== RUNNING COLLECTSTATIC ===" &&
       python manage.py collectstatic --noinput
     startCommand: >
-      cd /opt/render/project/src &&
+      echo "=== STARTING APPLICATION ===" &&
+      echo "Current directory: $(pwd)" &&
       python manage.py migrate &&
       python manage.py createsu &&
       gunicorn dropshipping_backend.wsgi:application
