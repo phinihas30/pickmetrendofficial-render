@@ -4,14 +4,14 @@
 {% block object-tools-items %}
     {% if original.printify_id %}
     <li>
-        <a href="#" onclick="alert('Sync variants functionality coming soon')" class="historylink">
+        <a href="{% url 'admin:sync-product-variants' original.pk %}" class="historylink">
             {% trans 'Sync Variants' %}
         </a>
     </li>
     {% endif %}
     {% if original.pk %}
     <li>
-        <a href="#" onclick="alert('Clean description functionality coming soon')" class="button">
+        <a href="{% url 'admin:clean-description' original.pk %}" class="button">
             {% if original.cleaned %}
                 Re-Clean Description
             {% else %}
@@ -20,7 +20,7 @@
         </a>
     </li>
     <li>
-        <a href="#" onclick="alert('AI clean functionality coming soon')" class="button">
+        <a href="{% url 'admin:clean-description' original.pk %}?use_ai=true" class="button">
             Clean with AI
         </a>
     </li>

@@ -1,7 +1,7 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
 from . import views
-from .views_debug import debug_productimage, debug_printify_api, test_sync_products, quick_sync_test
+from .views_debug import debug_productimage, debug_printify_api, test_sync_products, quick_sync_test, test_clean_description
 
 router = DefaultRouter()
 router.register('categories', views.CategoryViewSet)
@@ -15,4 +15,5 @@ urlpatterns = [
     path('debug/printify/', debug_printify_api, name='debug_printify_api'),
     path('debug/sync/', test_sync_products, name='test_sync_products'),
     path('debug/quick-sync/', quick_sync_test, name='quick_sync_test'),
+    path('debug/clean-description/', test_clean_description, name='test_clean_description'),
 ]

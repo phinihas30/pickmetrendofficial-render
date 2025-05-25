@@ -381,6 +381,55 @@ def test_sync_products(request):
         })
 
 @csrf_exempt
+def test_clean_description(request):
+    """Test endpoint to test description cleaning functionality"""
+    try:
+        from products.models import Product
+        from products.utils import clean_description, clean_description_with_ai
+
+        # Get a product with description to test
+        product = Product.objects.filter(description__isnull=False).exclude(description='').first()
+
+        if not product:
+            return JsonResponse({
+                'status': 'error',
+                'message': 'No products with descriptions found to test'
+            })
+
+        # Get the original description
+        original_description = product.description
+
+        # Test basic cleaning
+        cleaned_basic = clean_description(original_description)
+
+        # Test AI cleaning (will fall back to basic if no API key)
+        cleaned_ai = clean_description_with_ai(original_description)
+
+        return JsonResponse({
+            'status': 'success',
+            'product_name': product.name,
+            'product_id': str(product.id),
+            'original_description': original_description,
+            'cleaned_basic': cleaned_basic,
+            'cleaned_ai': cleaned_ai,
+            'original_length': len(original_description),
+            'cleaned_basic_length': len(cleaned_basic),
+            'cleaned_ai_length': len(cleaned_ai),
+            'improvements': {
+                'basic_reduction': len(original_description) - len(cleaned_basic),
+                'ai_reduction': len(original_description) - len(cleaned_ai)
+            }
+        })
+
+    except Exception as e:
+        import traceback
+        return JsonResponse({
+            'status': 'error',
+            'message': f'Error testing clean description: {str(e)}',
+            'traceback': traceback.format_exc()
+        })
+
+@csrf_exempt
 def debug_productimage(request):
     """Debug view to check ProductImage model status"""
     try:
