@@ -430,6 +430,28 @@ def test_clean_description(request):
         })
 
 @csrf_exempt
+def sync_status(request):
+    """Get the current sync status from cache"""
+    try:
+        from django.core.cache import cache
+
+        sync_status = cache.get('printify_sync_status')
+
+        if not sync_status:
+            return JsonResponse({
+                'status': 'none',
+                'message': 'No sync operation in progress'
+            })
+
+        return JsonResponse(sync_status)
+
+    except Exception as e:
+        return JsonResponse({
+            'status': 'error',
+            'message': f'Error getting sync status: {str(e)}'
+        })
+
+@csrf_exempt
 def debug_productimage(request):
     """Debug view to check ProductImage model status"""
     try:

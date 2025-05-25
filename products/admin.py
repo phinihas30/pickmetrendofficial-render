@@ -154,47 +154,74 @@ class ProductAdmin(admin.ModelAdmin):
 
     def sync_products_view(self, request):
         """
-        View to handle the sync products button click - optimized to prevent timeouts
+        View to handle the sync products button click - Production-ready with timeout handling
         """
-        # Handle both GET and POST requests to support the link-based approach
-        try:
-            import time
-            start_time = time.time()
+        import time
+        import threading
+        from django.core.cache import cache
 
-            # Set a timeout to prevent 502 errors
+        # Check if a sync is already running
+        sync_status = cache.get('printify_sync_status')
+        if sync_status and sync_status.get('status') == 'running':
+            self.message_user(
+                request,
+                "A sync operation is already in progress. Please wait for it to complete.",
+                messages.WARNING
+            )
+            return HttpResponseRedirect(reverse('admin:products_product_changelist'))
+
+        # Check if user wants to force a quick sync (sync only first few products)
+        quick_sync = request.GET.get('quick', 'false').lower() == 'true'
+
+        if quick_sync:
+            # Quick sync - process only first 2 products to avoid timeouts
             try:
-                synced_count = self.sync_products_from_printify(request)
-
-                end_time = time.time()
-                duration = end_time - start_time
+                start_time = time.time()
+                synced_count = self.sync_products_from_printify_quick(request)
+                duration = time.time() - start_time
 
                 self.message_user(
                     request,
-                    f"Successfully synced {synced_count} products from Printify in {duration:.1f} seconds.",
+                    f"Quick sync completed: {synced_count} products synced in {duration:.1f} seconds.",
                     messages.SUCCESS
                 )
-            except Exception as sync_error:
-                # If sync fails, provide helpful error message
-                error_msg = str(sync_error)
-                if "timeout" in error_msg.lower() or "502" in error_msg:
-                    self.message_user(
-                        request,
-                        "Sync operation timed out. This is normal for large product catalogs. Products may still be syncing in the background.",
-                        messages.WARNING
-                    )
-                else:
-                    self.message_user(
-                        request,
-                        f"Error syncing products from Printify: {error_msg}",
-                        messages.ERROR
-                    )
+            except Exception as e:
+                self.message_user(
+                    request,
+                    f"Quick sync failed: {str(e)}",
+                    messages.ERROR
+                )
+        else:
+            # Full sync - run in background to avoid timeouts
+            try:
+                # Set sync status in cache
+                cache.set('printify_sync_status', {
+                    'status': 'running',
+                    'started_at': time.time(),
+                    'user': request.user.username
+                }, timeout=3600)  # 1 hour timeout
 
-        except Exception as e:
-            self.message_user(
-                request,
-                f"Critical error during sync: {str(e)}",
-                messages.ERROR
-            )
+                # Start background sync
+                sync_thread = threading.Thread(
+                    target=self._background_sync_products,
+                    args=(request.user.id,)
+                )
+                sync_thread.daemon = True
+                sync_thread.start()
+
+                self.message_user(
+                    request,
+                    "Full sync started in background. This may take several minutes. Check back later for results.",
+                    messages.INFO
+                )
+
+            except Exception as e:
+                cache.delete('printify_sync_status')
+                self.message_user(
+                    request,
+                    f"Failed to start sync: {str(e)}",
+                    messages.ERROR
+                )
 
         # Redirect back to the product list
         return HttpResponseRedirect(reverse('admin:products_product_changelist'))
@@ -372,6 +399,184 @@ class ProductAdmin(admin.ModelAdmin):
                     new_product.categories.add(default_category)
 
         return synced_count
+
+    def sync_products_from_printify_quick(self, _request=None, limit=2):
+        """
+        Quick sync - only sync first few products to avoid timeouts
+
+        Args:
+            _request: Optional request object
+            limit: Maximum number of products to sync
+        """
+        from django.conf import settings
+        from django.utils.text import slugify
+        import decimal
+        import logging
+
+        logger = logging.getLogger(__name__)
+
+        # Initialize API client
+        client = PrintifyAPIClient()
+
+        # Get shop ID from settings
+        shop_id = getattr(settings, 'PRINTIFY_SHOP_ID', None)
+        if not shop_id:
+            raise ValueError("Printify shop ID not found in settings")
+
+        # Get products from Printify (limited)
+        printify_products = client.get_products(shop_id)
+
+        # Check if the response is a list or a dict with a 'data' key
+        if isinstance(printify_products, dict) and 'data' in printify_products:
+            printify_products = printify_products.get('data', [])
+
+        # Limit the number of products to process
+        printify_products = printify_products[:limit]
+
+        synced_count = 0
+
+        # Process each product (limited)
+        for product_data in printify_products:
+            if isinstance(product_data, str):
+                continue
+
+            printify_id = str(product_data.get('id', ''))
+            if not printify_id:
+                continue
+
+            try:
+                # Get detailed product information
+                printify_product = client.get_product(shop_id, printify_id)
+
+                # Extract relevant data
+                title = printify_product.get('title', '')
+                description = printify_product.get('description', '')
+                slug = slugify(title)
+                images = printify_product.get('images', [])
+                variants = printify_product.get('variants', [])
+
+                # Check if product already exists
+                try:
+                    existing_product = Product.objects.get(printify_id=printify_id)
+
+                    # Update existing product
+                    existing_product.name = title
+                    existing_product.description = description
+                    existing_product.slug = slug
+                    existing_product.variants_json = variants
+
+                    # Get the first variant for pricing
+                    if variants and len(variants) > 0:
+                        variant = variants[0]
+                        price = variant.get('price', 0)
+                        try:
+                            price = decimal.Decimal(price)
+                        except (decimal.InvalidOperation, TypeError):
+                            price = decimal.Decimal('0.00')
+                        existing_product.price = price
+
+                    existing_product.save()
+
+                    # Sync variants and images
+                    self._sync_product_variants(existing_product, variants)
+                    self._sync_product_images(existing_product, images)
+
+                    synced_count += 1
+
+                except Product.DoesNotExist:
+                    # Create new product
+                    new_product = Product(
+                        name=title,
+                        description=description,
+                        slug=slug,
+                        printify_id=printify_id,
+                        stock=100,
+                        variants_json=variants
+                    )
+
+                    # Get the first variant for pricing
+                    if variants and len(variants) > 0:
+                        variant = variants[0]
+                        price = variant.get('price', 0)
+                        try:
+                            price = decimal.Decimal(price)
+                        except (decimal.InvalidOperation, TypeError):
+                            price = decimal.Decimal('0.00')
+                        new_product.price = price
+
+                    new_product.save()
+
+                    # Sync variants and images
+                    self._sync_product_variants(new_product, variants)
+                    self._sync_product_images(new_product, images)
+
+                    synced_count += 1
+
+                    # Add to default category
+                    try:
+                        default_category = Category.objects.get(name='Uncategorized')
+                        new_product.categories.add(default_category)
+                    except Category.DoesNotExist:
+                        default_category = Category.objects.create(
+                            name='Uncategorized',
+                            slug='uncategorized',
+                            is_active=True
+                        )
+                        new_product.categories.add(default_category)
+
+            except Exception as e:
+                logger.error(f"Error syncing product {printify_id}: {str(e)}")
+                continue
+
+        return synced_count
+
+    def _background_sync_products(self, user_id):
+        """
+        Background sync method that runs in a separate thread
+        """
+        import time
+        from django.core.cache import cache
+        from django.contrib.auth import get_user_model
+
+        User = get_user_model()
+
+        try:
+            start_time = time.time()
+
+            # Update status
+            cache.set('printify_sync_status', {
+                'status': 'running',
+                'started_at': start_time,
+                'user_id': user_id,
+                'progress': 'Starting sync...'
+            }, timeout=3600)
+
+            # Run the full sync
+            synced_count = self.sync_products_from_printify()
+
+            end_time = time.time()
+            duration = end_time - start_time
+
+            # Update final status
+            cache.set('printify_sync_status', {
+                'status': 'completed',
+                'started_at': start_time,
+                'completed_at': end_time,
+                'duration': duration,
+                'user_id': user_id,
+                'synced_count': synced_count,
+                'message': f'Successfully synced {synced_count} products in {duration:.1f} seconds'
+            }, timeout=3600)
+
+        except Exception as e:
+            # Update error status
+            cache.set('printify_sync_status', {
+                'status': 'error',
+                'started_at': time.time(),
+                'user_id': user_id,
+                'error': str(e),
+                'message': f'Sync failed: {str(e)}'
+            }, timeout=3600)
 
     def _sync_product_variants(self, product, variants):
         """
