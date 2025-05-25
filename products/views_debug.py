@@ -134,8 +134,14 @@ def test_sync_products(request):
     """Test endpoint to sync products without admin authentication"""
     try:
         from products.admin import ProductAdmin
-        from products.models import Product
+        from products.models import Product, ProductImage, ProductVariant
         from django.contrib.admin.sites import site
+
+        # Get current state before sync
+        before_products = Product.objects.count()
+        before_printify_products = Product.objects.filter(printify_id__isnull=False).count()
+        before_images = ProductImage.objects.count()
+        before_variants = ProductVariant.objects.count()
 
         # Create a ProductAdmin instance
         product_admin = ProductAdmin(Product, site)
@@ -144,26 +150,51 @@ def test_sync_products(request):
         try:
             synced_count = product_admin.sync_products_from_printify()
 
+            # Get state after sync
+            after_products = Product.objects.count()
+            after_printify_products = Product.objects.filter(printify_id__isnull=False).count()
+            after_images = ProductImage.objects.count()
+            after_variants = ProductVariant.objects.count()
+
             return JsonResponse({
                 'status': 'success',
                 'message': f'Successfully synced {synced_count} products from Printify',
                 'synced_count': synced_count,
-                'total_products': Product.objects.count(),
-                'printify_products': Product.objects.filter(printify_id__isnull=False).count()
+                'before_sync': {
+                    'total_products': before_products,
+                    'printify_products': before_printify_products,
+                    'images': before_images,
+                    'variants': before_variants
+                },
+                'after_sync': {
+                    'total_products': after_products,
+                    'printify_products': after_printify_products,
+                    'images': after_images,
+                    'variants': after_variants
+                },
+                'changes': {
+                    'products_added': after_products - before_products,
+                    'images_added': after_images - before_images,
+                    'variants_added': after_variants - before_variants
+                }
             })
 
         except Exception as sync_error:
+            import traceback
             return JsonResponse({
                 'status': 'error',
                 'message': f'Sync failed: {str(sync_error)}',
-                'error_type': type(sync_error).__name__
+                'error_type': type(sync_error).__name__,
+                'traceback': traceback.format_exc()
             })
 
     except Exception as e:
+        import traceback
         return JsonResponse({
             'status': 'error',
             'message': f'Critical error: {str(e)}',
-            'error_type': type(e).__name__
+            'error_type': type(e).__name__,
+            'traceback': traceback.format_exc()
         })
 
 @csrf_exempt
