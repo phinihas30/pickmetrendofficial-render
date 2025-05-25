@@ -137,24 +137,31 @@ class ProductImage(models.Model):
     Product image model
     """
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
-    image = URLOrFileField(upload_to='products/', validators=[validate_image_file], blank=True, null=True)
+    image = models.ImageField(upload_to='products/', blank=True, null=True)
     image_url = models.URLField(blank=True, null=True, help_text="URL for the image (used for display only)")
     alt_text = models.CharField(max_length=100, blank=True, null=True)
     is_primary = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        ordering = ['is_primary', 'created_at']
+        ordering = ['-is_primary', 'created_at']
 
     def __str__(self):
         return f"Image for {self.product.name}"
 
-    def save(self, *args, **kwargs):
-        # If image is a URL string, store it in image_url field
-        if isinstance(self.image, str) and self.image.startswith(('http://', 'https://')):
-            self.image_url = self.image
+    @property
+    def image_display_url(self):
+        """Return the URL to display for this image"""
+        if self.image_url:
+            return self.image_url
+        elif self.image:
+            try:
+                return self.image.url
+            except:
+                return None
+        return None
 
-        super().save(*args, **kwargs)
+
 
 
 class ProductVariant(models.Model):
