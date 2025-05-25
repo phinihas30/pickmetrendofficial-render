@@ -11,13 +11,74 @@ from printify.api_client import PrintifyAPIClient
 from .utils import clean_description, clean_description_with_ai
 
 
-# Simplified - no custom form needed
+class ProductImageForm(forms.ModelForm):
+    image_url = forms.URLField(
+        required=False,
+        help_text="Enter a URL to download an image instead of uploading one"
+    )
+
+    class Meta:
+        model = ProductImage
+        fields = ['image', 'image_url', 'alt_text', 'is_primary']
+
+    def clean(self):
+        cleaned_data = super().clean()
+        image = cleaned_data.get('image')
+        image_url = cleaned_data.get('image_url')
+
+        # If URL is provided but no image, use the URL as the image
+        if image_url:
+            # Store the URL in image_url field
+            cleaned_data['image_url'] = image_url
+
+            # If this is a Printify URL, don't try to download it
+            if 'printify' in image_url.lower() or 'print-provider' in image_url.lower():
+                # Set image to None to avoid download attempts
+                cleaned_data['image'] = None
+            # Otherwise, only set image to URL if it's a new record and no image is provided
+            elif not image and not self.instance.pk:
+                cleaned_data['image'] = image_url
+
+        return cleaned_data
+
+    def is_valid(self):
+        valid = super().is_valid()
+        if not valid:
+            print(f"ProductImageForm errors: {self.errors}")
+        return valid
 
 
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
+    form = ProductImageForm
     extra = 1
     fields = ['image', 'image_url', 'alt_text', 'is_primary']
+
+    def get_formset(self, request, obj=None, **kwargs):
+        """
+        Override to add custom initialization
+        """
+        formset = super().get_formset(request, obj, **kwargs)
+
+        # Store original init
+        original_init = formset.form.__init__
+
+        # Define custom init
+        def custom_init(self, *args, **kwargs):
+            original_init(self, *args, **kwargs)
+
+            # If this is an existing instance with a URL in the image field
+            instance = kwargs.get('instance')
+            if instance and instance.pk and isinstance(instance.image, str) and instance.image.startswith(('http://', 'https://')):
+                # Move the URL to image_url field and clear image field
+                if not instance.image_url:
+                    instance.image_url = instance.image
+                instance.image = None
+
+        # Replace init
+        formset.form.__init__ = custom_init
+
+        return formset
 
 
 class ProductVariantInline(admin.TabularInline):
@@ -85,9 +146,9 @@ class ProductAdmin(admin.ModelAdmin):
     def get_urls(self):
         urls = super().get_urls()
         custom_urls = [
-            path('sync-products/', self.admin_site.admin_view(self.sync_products_view), name='sync-products'),
-            path('sync-product-variants/<uuid:product_id>/', self.admin_site.admin_view(self.sync_product_variants_view), name='sync-product-variants'),
-            path('clean-description/<uuid:product_id>/', self.admin_site.admin_view(self.clean_description_view), name='clean-description'),
+            path('sync-products/', self.admin_site.admin_view(self.sync_products_view), name='products_product_sync-products'),
+            path('sync-product-variants/<uuid:product_id>/', self.admin_site.admin_view(self.sync_product_variants_view), name='products_product_sync-product-variants'),
+            path('clean-description/<uuid:product_id>/', self.admin_site.admin_view(self.clean_description_view), name='products_product_clean-description'),
         ]
         return custom_urls + urls
 
@@ -541,20 +602,20 @@ class ProductImageAdmin(admin.ModelAdmin):
     readonly_fields = ['image_preview']
 
     def has_image(self, obj):
-        return bool(obj.image) or bool(obj.image_url)
+        return bool(obj.image) or bool(getattr(obj, 'image_url', None))
     has_image.boolean = True
     has_image.short_description = 'Has Image'
 
     def image_preview(self, obj):
         """Show a preview of the image"""
-        if obj.image_url:
-            return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image_url)
-        elif obj.image:
-            try:
+        try:
+            if obj.image_url:
+                return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image_url)
+            elif obj.image:
                 return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image.url)
-            except:
-                return "Image error"
-        return "No image"
+            return "No image"
+        except Exception:
+            return "Image error"
     image_preview.short_description = 'Preview'
 
 
