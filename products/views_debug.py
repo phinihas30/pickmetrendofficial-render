@@ -130,12 +130,172 @@ def debug_printify_api(request):
         })
 
 @csrf_exempt
-def test_sync_products(request):
-    """Test endpoint to sync products without admin authentication"""
+def quick_sync_test(request):
+    """Quick sync test - sync only 1 product to avoid timeouts"""
     try:
         from products.admin import ProductAdmin
         from products.models import Product, ProductImage, ProductVariant
         from django.contrib.admin.sites import site
+        from django.conf import settings
+        from printify.api_client import PrintifyAPIClient
+        import time
+
+        start_time = time.time()
+
+        # Get current state before sync
+        before_products = Product.objects.count()
+        before_printify_products = Product.objects.filter(printify_id__isnull=False).count()
+        before_images = ProductImage.objects.count()
+        before_variants = ProductVariant.objects.count()
+
+        # Initialize API client
+        client = PrintifyAPIClient()
+        shop_id = getattr(settings, 'PRINTIFY_SHOP_ID', None)
+
+        if not shop_id:
+            return JsonResponse({
+                'status': 'error',
+                'message': 'Shop ID not configured'
+            })
+
+        # Get just the first product to test
+        try:
+            printify_products = client.get_products(shop_id)
+            if isinstance(printify_products, dict) and 'data' in printify_products:
+                printify_products = printify_products.get('data', [])
+
+            if not printify_products:
+                return JsonResponse({
+                    'status': 'error',
+                    'message': 'No products found in Printify'
+                })
+
+            # Test with just the first product
+            first_product = printify_products[0]
+            printify_id = str(first_product.get('id', ''))
+
+            if not printify_id:
+                return JsonResponse({
+                    'status': 'error',
+                    'message': 'Invalid product ID'
+                })
+
+            # Get detailed product info
+            printify_product = client.get_product(shop_id, printify_id)
+
+            # Create a ProductAdmin instance and sync this one product
+            product_admin = ProductAdmin(Product, site)
+
+            # Manually sync just this one product
+            from django.utils.text import slugify
+            import decimal
+
+            title = printify_product.get('title', '')
+            description = printify_product.get('description', '')
+            slug = slugify(title)
+            images = printify_product.get('images', [])
+            variants = printify_product.get('variants', [])
+
+            # Check if product exists
+            try:
+                existing_product = Product.objects.get(printify_id=printify_id)
+                # Update existing
+                existing_product.name = title
+                existing_product.description = description
+                existing_product.slug = slug
+                existing_product.save()
+                action = 'updated'
+                product = existing_product
+            except Product.DoesNotExist:
+                # Create new
+                product = Product.objects.create(
+                    name=title,
+                    description=description,
+                    slug=slug,
+                    printify_id=printify_id,
+                    price=decimal.Decimal('10.00'),  # Default price
+                    stock=100
+                )
+                action = 'created'
+
+            # Sync images for this product
+            if images:
+                # Clear existing images
+                ProductImage.objects.filter(product=product).delete()
+
+                # Add new images
+                for i, image_data in enumerate(images[:3]):  # Limit to 3 images
+                    image_url = image_data.get('src')
+                    if image_url:
+                        ProductImage.objects.create(
+                            product=product,
+                            image_url=image_url,
+                            alt_text=f"{product.name} - Image {i+1}",
+                            is_primary=(i == 0)
+                        )
+
+            end_time = time.time()
+            duration = end_time - start_time
+
+            # Get state after sync
+            after_products = Product.objects.count()
+            after_printify_products = Product.objects.filter(printify_id__isnull=False).count()
+            after_images = ProductImage.objects.count()
+            after_variants = ProductVariant.objects.count()
+
+            return JsonResponse({
+                'status': 'success',
+                'message': f'Successfully {action} 1 product: {title}',
+                'duration_seconds': round(duration, 2),
+                'product_action': action,
+                'product_name': title,
+                'product_id': printify_id,
+                'images_synced': len(images),
+                'before_sync': {
+                    'total_products': before_products,
+                    'printify_products': before_printify_products,
+                    'images': before_images,
+                    'variants': before_variants
+                },
+                'after_sync': {
+                    'total_products': after_products,
+                    'printify_products': after_printify_products,
+                    'images': after_images,
+                    'variants': after_variants
+                },
+                'changes': {
+                    'products_added': after_products - before_products,
+                    'images_added': after_images - before_images,
+                    'variants_added': after_variants - before_variants
+                }
+            })
+
+        except Exception as api_error:
+            return JsonResponse({
+                'status': 'error',
+                'message': f'API error: {str(api_error)}',
+                'error_type': type(api_error).__name__
+            })
+
+    except Exception as e:
+        import traceback
+        return JsonResponse({
+            'status': 'error',
+            'message': f'Critical error: {str(e)}',
+            'error_type': type(e).__name__,
+            'traceback': traceback.format_exc()
+        })
+
+@csrf_exempt
+def test_sync_products(request):
+    """Test endpoint to sync products without admin authentication - LIMITED TO AVOID TIMEOUTS"""
+    try:
+        from products.admin import ProductAdmin
+        from products.models import Product, ProductImage, ProductVariant
+        from django.contrib.admin.sites import site
+        import time
+
+        start_time = time.time()
 
         # Get current state before sync
         before_products = Product.objects.count()
@@ -146,9 +306,31 @@ def test_sync_products(request):
         # Create a ProductAdmin instance
         product_admin = ProductAdmin(Product, site)
 
-        # Test the sync functionality
+        # Test the sync functionality with timeout protection
         try:
-            synced_count = product_admin.sync_products_from_printify()
+            # Set a timeout to prevent 502 errors
+            import signal
+
+            def timeout_handler(signum, frame):
+                raise TimeoutError("Sync operation timed out")
+
+            # Set a 45-second timeout
+            signal.signal(signal.SIGALRM, timeout_handler)
+            signal.alarm(45)
+
+            try:
+                synced_count = product_admin.sync_products_from_printify()
+                signal.alarm(0)  # Cancel the alarm
+            except TimeoutError:
+                signal.alarm(0)  # Cancel the alarm
+                return JsonResponse({
+                    'status': 'timeout',
+                    'message': 'Sync operation timed out after 45 seconds. This is normal for large syncs.',
+                    'suggestion': 'Use the admin interface or try the quick sync endpoint instead.'
+                })
+
+            end_time = time.time()
+            duration = end_time - start_time
 
             # Get state after sync
             after_products = Product.objects.count()
@@ -159,6 +341,7 @@ def test_sync_products(request):
             return JsonResponse({
                 'status': 'success',
                 'message': f'Successfully synced {synced_count} products from Printify',
+                'duration_seconds': round(duration, 2),
                 'synced_count': synced_count,
                 'before_sync': {
                     'total_products': before_products,

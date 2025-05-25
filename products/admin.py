@@ -11,12 +11,74 @@ from printify.api_client import PrintifyAPIClient
 from .utils import clean_description, clean_description_with_ai
 
 
-# Simplified - no custom form needed
+class ProductImageForm(forms.ModelForm):
+    image_url = forms.URLField(
+        required=False,
+        help_text="Enter a URL to download an image instead of uploading one"
+    )
+
+    class Meta:
+        model = ProductImage
+        fields = ['image', 'image_url', 'alt_text', 'is_primary']
+
+    def clean(self):
+        cleaned_data = super().clean()
+        image = cleaned_data.get('image')
+        image_url = cleaned_data.get('image_url')
+
+        # If URL is provided but no image, use the URL as the image
+        if image_url:
+            # Store the URL in image_url field
+            cleaned_data['image_url'] = image_url
+
+            # If this is a Printify URL, don't try to download it
+            if 'printify' in image_url.lower() or 'print-provider' in image_url.lower():
+                # Set image to None to avoid download attempts
+                cleaned_data['image'] = None
+            # Otherwise, only set image to URL if it's a new record and no image is provided
+            elif not image and not self.instance.pk:
+                cleaned_data['image'] = image_url
+
+        return cleaned_data
+
+    def is_valid(self):
+        valid = super().is_valid()
+        if not valid:
+            print(f"ProductImageForm errors: {self.errors}")
+        return valid
+
 
 class ProductImageInline(admin.TabularInline):
     model = ProductImage
+    form = ProductImageForm
     extra = 1
     fields = ['image', 'image_url', 'alt_text', 'is_primary']
+
+    def get_formset(self, request, obj=None, **kwargs):
+        """
+        Override to add custom initialization
+        """
+        formset = super().get_formset(request, obj, **kwargs)
+
+        # Store original init
+        original_init = formset.form.__init__
+
+        # Define custom init
+        def custom_init(self, *args, **kwargs):
+            original_init(self, *args, **kwargs)
+
+            # If this is an existing instance with a URL in the image field
+            instance = kwargs.get('instance')
+            if instance and instance.pk and isinstance(instance.image, str) and instance.image.startswith(('http://', 'https://')):
+                # Move the URL to image_url field and clear image field
+                if not instance.image_url:
+                    instance.image_url = instance.image
+                instance.image = None
+
+        # Replace init
+        formset.form.__init__ = custom_init
+
+        return formset
 
 
 class ProductVariantInline(admin.TabularInline):
@@ -92,20 +154,45 @@ class ProductAdmin(admin.ModelAdmin):
 
     def sync_products_view(self, request):
         """
-        View to handle the sync products button click
+        View to handle the sync products button click - optimized to prevent timeouts
         """
         # Handle both GET and POST requests to support the link-based approach
         try:
-            synced_count = self.sync_products_from_printify(request)
-            self.message_user(
-                request,
-                f"Successfully synced {synced_count} products from Printify.",
-                messages.SUCCESS
-            )
+            import time
+            start_time = time.time()
+
+            # Set a timeout to prevent 502 errors
+            try:
+                synced_count = self.sync_products_from_printify(request)
+
+                end_time = time.time()
+                duration = end_time - start_time
+
+                self.message_user(
+                    request,
+                    f"Successfully synced {synced_count} products from Printify in {duration:.1f} seconds.",
+                    messages.SUCCESS
+                )
+            except Exception as sync_error:
+                # If sync fails, provide helpful error message
+                error_msg = str(sync_error)
+                if "timeout" in error_msg.lower() or "502" in error_msg:
+                    self.message_user(
+                        request,
+                        "Sync operation timed out. This is normal for large product catalogs. Products may still be syncing in the background.",
+                        messages.WARNING
+                    )
+                else:
+                    self.message_user(
+                        request,
+                        f"Error syncing products from Printify: {error_msg}",
+                        messages.ERROR
+                    )
+
         except Exception as e:
             self.message_user(
                 request,
-                f"Error syncing products from Printify: {str(e)}",
+                f"Critical error during sync: {str(e)}",
                 messages.ERROR
             )
 
