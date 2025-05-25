@@ -296,7 +296,7 @@ SIMPLE_JWT = {
 
 # Djoser settings
 DJOSER = {
-    'LOGIN_FIELD': 'email',
+    'LOGIN_FIELD': 'username',  # Changed back to username for compatibility
     'USER_CREATE_PASSWORD_RETYPE': True,
     'USERNAME_CHANGED_EMAIL_CONFIRMATION': False,  # Changed to False for development
     'PASSWORD_CHANGED_EMAIL_CONFIRMATION': False,  # Changed to False for development
