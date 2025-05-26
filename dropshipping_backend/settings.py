@@ -47,7 +47,16 @@ SECRET_KEY = 'django-insecure-4uxtr!n01iev9u7in9awn-(p0i52$dui8gj_t48ucf^dqeywau
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get('DEBUG', 'True').lower() == 'true'
 
-ALLOWED_HOSTS = ['localhost', '127.0.0.1', '.onrender.com', 'pickmetrend.com', '*.pickmetrend.com', '.elasticbeanstalk.com', '.amazonaws.com']
+ALLOWED_HOSTS = [
+    'localhost',
+    '127.0.0.1',
+    '.onrender.com',
+    'pickmetrend.com',
+    'www.pickmetrend.com',
+    '*.pickmetrend.com',
+    '.elasticbeanstalk.com',
+    '.amazonaws.com'
+]
 
 
 # Application definition
@@ -255,12 +264,15 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 # CORS settings
 CORS_ALLOWED_ORIGINS = [
     "http://localhost:3000",
+    "http://localhost:3001",
     "http://127.0.0.1:3000",
+    "http://127.0.0.1:3001",
     "https://pickmetrend.up.railway.app",
     "https://*.railway.app",
     "https://pickmetrend-frontend-cwie66ow1-phinihas-projects-6aed2c47.vercel.app",
     "https://pickmetrend-frontend1.vercel.app",
     "https://pickmetrend.com",
+    "https://www.pickmetrend.com",
     "https://*.pickmetrend.com",
     "https://*.elasticbeanstalk.com",
     "https://*.amazonaws.com",
@@ -272,6 +284,26 @@ CORS_ALLOWED_ORIGINS = [
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 CORS_ALLOW_CREDENTIALS = True
 CORS_EXPOSE_HEADERS = ['Content-Type', 'X-CSRFToken']
+
+# Security settings for production
+if not DEBUG:
+    # HTTPS settings
+    SECURE_SSL_REDIRECT = True
+    SECURE_PROXY_SSL_HEADER = ('HTTP_X_FORWARDED_PROTO', 'https')
+
+    # Security headers
+    SECURE_BROWSER_XSS_FILTER = True
+    SECURE_CONTENT_TYPE_NOSNIFF = True
+    X_FRAME_OPTIONS = 'DENY'
+
+    # HSTS settings (for custom domain)
+    SECURE_HSTS_SECONDS = 31536000  # 1 year
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SECURE_HSTS_PRELOAD = True
+
+    # Session security
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
 
 # REST Framework settings
 REST_FRAMEWORK = {
@@ -376,11 +408,17 @@ ADMIN_EMAIL = 'support@pickmetrend.com'  # Admin email for notifications
 if DEBUG:
     SITE_URL = 'http://localhost:8000'
 else:
-    # For deployment, get the URL from environment variable or use a default
-    SITE_URL = os.environ.get('SITE_URL',
-                             os.environ.get('RAILWAY_STATIC_URL',
-                                           os.environ.get('RENDER_EXTERNAL_URL',
-                                                         'https://pickmetrend.up.railway.app')))
+    # For deployment, prioritize custom domain
+    SITE_URL = os.environ.get('SITE_URL', 'https://www.pickmetrend.com')
+
+    # Fallback to deployment platform URLs if custom domain not set
+    if SITE_URL == 'https://www.pickmetrend.com':
+        # Check if we have deployment platform URLs
+        platform_url = (os.environ.get('RAILWAY_STATIC_URL') or
+                       os.environ.get('RENDER_EXTERNAL_URL'))
+        if platform_url:
+            SITE_URL = platform_url
+
     # Make sure the URL has https:// prefix
     if not SITE_URL.startswith('http'):
         SITE_URL = f'https://{SITE_URL}'
