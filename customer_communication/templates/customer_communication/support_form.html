@@ -1,5 +1,6 @@
 {% extends "base.html" %}
 {% load static %}
+{% load phone_filters %}
 
 {% block title %}{{ title }} | PickMeTrend{% endblock %}
 
@@ -63,49 +64,49 @@
     <div class="max-w-3xl mx-auto">
         <h1 class="text-3xl font-bold mb-6">{{ title }}</h1>
         <p class="text-lg text-gray-600 mb-8">{{ description }}</p>
-        
+
         <div class="bg-white rounded-lg shadow-md p-8">
             <div id="success-message" class="alert alert-success hidden">
                 Thank you for contacting us! Your support ticket has been submitted successfully. We'll get back to you as soon as possible.
             </div>
-            
+
             <div id="error-message" class="alert alert-danger hidden">
                 There was an error submitting your support ticket. Please try again or contact us directly.
             </div>
-            
+
             <form id="support-form" class="space-y-6">
                 <div class="form-group">
                     <label for="name" class="form-label">Your Name</label>
                     <input type="text" id="name" name="name" class="form-control" required>
                 </div>
-                
+
                 <div class="form-group">
                     <label for="email" class="form-label">Email Address</label>
                     <input type="email" id="email" name="email" class="form-control" required>
                 </div>
-                
+
                 <div class="form-group">
                     <label for="subject" class="form-label">Subject</label>
                     <input type="text" id="subject" name="subject" class="form-control" required>
                 </div>
-                
+
                 <div class="form-group">
                     <label for="message" class="form-label">Message</label>
                     <textarea id="message" name="message" rows="6" class="form-control" required></textarea>
                 </div>
-                
+
                 <div class="text-right">
                     <button type="submit" class="btn-primary">Submit</button>
                 </div>
             </form>
         </div>
-        
+
         <div class="mt-12 bg-gray-50 rounded-lg p-6">
             <h2 class="text-xl font-semibold mb-4">Contact Information</h2>
             <p class="mb-4">If you prefer to contact us directly:</p>
             <ul class="space-y-2">
                 <li>Email: <a href="mailto:support@pickmetrend.com" class="text-blue-600 hover:underline">support@pickmetrend.com</a></li>
-                <li>Phone: <a href="tel:+919353014895" class="text-blue-600 hover:underline">+91 9353014895</a></li>
+                <li>Phone: <a href="tel:{% company_phone 'link' %}" class="text-blue-600 hover:underline">{% company_phone 'display' %}</a></li>
                 <li>Hours: Monday–Friday, 10 AM to 6 PM (IST)</li>
             </ul>
         </div>
@@ -119,14 +120,14 @@
         const form = document.getElementById('support-form');
         const successMessage = document.getElementById('success-message');
         const errorMessage = document.getElementById('error-message');
-        
+
         form.addEventListener('submit', function(e) {
             e.preventDefault();
-            
+
             // Hide any previous messages
             successMessage.classList.add('hidden');
             errorMessage.classList.add('hidden');
-            
+
             // Get form data
             const formData = {
                 name: document.getElementById('name').value,
@@ -134,7 +135,7 @@
                 subject: document.getElementById('subject').value,
                 message: document.getElementById('message').value
             };
-            
+
             // Send the data to the API
             fetch('/customer/api/support-form/', {
                 method: 'POST',
@@ -162,7 +163,7 @@
                 console.error('Error:', error);
             });
         });
-        
+
         // Function to get CSRF token from cookies
         function getCookie(name) {
             let cookieValue = null;

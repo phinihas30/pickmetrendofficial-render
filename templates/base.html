@@ -4,16 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
+
     <!-- Dynamic favicon from site settings -->
     {% if site_settings and site_settings.favicon %}
     <link rel="icon" href="{{ site_settings.favicon.url }}" type="image/x-icon">
     {% else %}
     <link rel="icon" href="{% static 'favicon.ico' %}" type="image/x-icon">
     {% endif %}
-    
+
     <title>{% block title %}PickMeTrend - Custom T-Shirts & Fashion{% endblock %}</title>
-    
+
     <!-- CSS -->
     <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
     {% block extra_css %}{% endblock %}
@@ -32,14 +32,14 @@
                 <a href="/" class="text-2xl font-bold text-gray-800">PickMeTrend</a>
                 {% endif %}
             </div>
-            
+
             <nav class="hidden md:flex space-x-6">
                 <a href="/" class="text-gray-600 hover:text-gray-900">Home</a>
                 <a href="/shop" class="text-gray-600 hover:text-gray-900">Shop</a>
                 <a href="/about" class="text-gray-600 hover:text-gray-900">About</a>
                 <a href="/contact" class="text-gray-600 hover:text-gray-900">Contact</a>
             </nav>
-            
+
             <div class="flex items-center space-x-4">
                 <a href="/cart" class="text-gray-600 hover:text-gray-900">
                     <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -89,7 +89,7 @@
                 </div>
                 <div>
                     <h3 class="text-lg font-semibold mb-4">Contact Us</h3>
-                    <p class="text-gray-300">Phone: 9353014895</p>
+                    <p class="text-gray-300">Phone: 935XXXXX</p>
                     <p class="text-gray-300">Email: info@pickmetrend.com</p>
                 </div>
             </div>
