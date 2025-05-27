@@ -138,7 +138,7 @@ class ProductImage(models.Model):
     """
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
     image = models.ImageField(upload_to='products/', blank=True, null=True)
-    image_url = models.URLField(blank=True, null=True, help_text="URL for the image (used for display only)")
+    image_url = models.URLField(max_length=500, blank=True, null=True, help_text="URL for the image (used for display only)")
     alt_text = models.CharField(max_length=100, blank=True, null=True)
     is_primary = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
