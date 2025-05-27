@@ -13,9 +13,8 @@ services:
       python manage.py collectstatic --noinput
     startCommand: >
       python manage.py migrate &&
-      python manage.py fix_database_schema &&
       python manage.py createsu &&
-      gunicorn dropshipping_backend.wsgi:application --host 0.0.0.0 --port $PORT
+      gunicorn dropshipping_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0
@@ -41,3 +40,5 @@ services:
         value: admin@pickmetrend.com
       - key: DJANGO_SUPERUSER_PASSWORD
         generateValue: true
+      - key: REDIS_URL
+        value: redis://localhost:6379/0
