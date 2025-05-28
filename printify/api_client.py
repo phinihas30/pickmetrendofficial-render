@@ -41,38 +41,72 @@ class PrintifyAPIClient:
             'User-Agent': 'PickMeTrend/1.0'
         }
 
-    def _make_request(self, method, endpoint, data=None, params=None):
+    def _make_request(self, method, endpoint, data=None, params=None, timeout=30, retries=3):
         """
-        Make a request to the Printify API
+        Make a request to the Printify API with enhanced error handling
         """
         url = f"{self.BASE_URL}/{endpoint}"
         headers = self._get_headers()
 
-        try:
-            if method == 'GET':
-                response = requests.get(url, headers=headers, params=params)
-            elif method == 'POST':
-                response = requests.post(url, headers=headers, json=data)
-            elif method == 'PUT':
-                response = requests.put(url, headers=headers, json=data)
-            elif method == 'DELETE':
-                response = requests.delete(url, headers=headers)
-            else:
-                raise ValueError(f"Unsupported HTTP method: {method}")
+        for attempt in range(retries):
+            try:
+                logger.info(f"Making {method} request to {url} (attempt {attempt + 1}/{retries})")
 
-            response.raise_for_status()
+                if method == 'GET':
+                    response = requests.get(url, headers=headers, params=params, timeout=timeout)
+                elif method == 'POST':
+                    response = requests.post(url, headers=headers, json=data, timeout=timeout)
+                elif method == 'PUT':
+                    response = requests.put(url, headers=headers, json=data, timeout=timeout)
+                elif method == 'DELETE':
+                    response = requests.delete(url, headers=headers, timeout=timeout)
+                else:
+                    raise ValueError(f"Unsupported HTTP method: {method}")
 
-            if response.status_code == 204:  # No content
-                return None
+                # Log response details
+                logger.info(f"Response status: {response.status_code}")
 
-            return response.json()
+                response.raise_for_status()
 
-        except requests.exceptions.RequestException as e:
-            logger.error(f"Error making request to Printify API: {str(e)}")
-            if hasattr(e, 'response') and e.response is not None:
-                logger.error(f"Response status: {e.response.status_code}")
-                logger.error(f"Response body: {e.response.text}")
-            raise
+                if response.status_code == 204:  # No content
+                    return None
+
+                result = response.json()
+                logger.info(f"Request successful: {len(str(result))} characters returned")
+                return result
+
+            except requests.exceptions.Timeout as e:
+                logger.warning(f"Request timeout on attempt {attempt + 1}: {str(e)}")
+                if attempt == retries - 1:
+                    raise
+
+            except requests.exceptions.ConnectionError as e:
+                logger.warning(f"Connection error on attempt {attempt + 1}: {str(e)}")
+                if attempt == retries - 1:
+                    raise
+
+            except requests.exceptions.HTTPError as e:
+                logger.error(f"HTTP error on attempt {attempt + 1}: {str(e)}")
+                if hasattr(e, 'response') and e.response is not None:
+                    logger.error(f"Response status: {e.response.status_code}")
+                    logger.error(f"Response body: {e.response.text}")
+
+                    # Don't retry on client errors (4xx)
+                    if 400 <= e.response.status_code < 500:
+                        raise
+
+                if attempt == retries - 1:
+                    raise
+
+            except requests.exceptions.RequestException as e:
+                logger.error(f"Request error on attempt {attempt + 1}: {str(e)}")
+                if attempt == retries - 1:
+                    raise
+
+            except Exception as e:
+                logger.error(f"Unexpected error on attempt {attempt + 1}: {str(e)}")
+                if attempt == retries - 1:
+                    raise
 
     # Shops endpoints
     def get_shops(self):

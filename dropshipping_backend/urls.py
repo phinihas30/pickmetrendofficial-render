@@ -23,6 +23,7 @@ from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from orders import views as orders_views
+from printify.health_check import printify_health_check, printify_detailed_status
 
 def home_view(request):
     """Simple view to handle the root URL"""
@@ -71,6 +72,8 @@ def home_view(request):
             <li><a href="/api/products/">/api/products/</a> - Products API</li>
             <li><a href="/api/orders/">/api/orders/</a> - Orders API</li>
             <li><a href="/api/printify/">/api/printify/</a> - Printify API</li>
+            <li><a href="/api/health/printify/">/api/health/printify/</a> - Printify Health Check</li>
+            <li><a href="/api/health/printify/detailed/">/api/health/printify/detailed/</a> - Detailed Status</li>
         </ul>
 
         <p>Note: This is the backend API server. The frontend application needs to be run separately.</p>
@@ -115,6 +118,10 @@ urlpatterns = [
     # Service Control API endpoints
     path('api/service-control/', include(('service_control.urls', 'service_control_api'), namespace='service_control_api')),
     path('service-control/', include(('service_control.urls', 'service_control_app'), namespace='service_control_app')),
+
+    # Health check endpoints
+    path('api/health/printify/', printify_health_check, name='printify_health_check'),
+    path('api/health/printify/detailed/', printify_detailed_status, name='printify_detailed_status'),
 
     # Razorpay test page - direct path to avoid authentication middleware
     path('razorpay/test/', orders_views.razorpay_test_view, name='razorpay_test'),
