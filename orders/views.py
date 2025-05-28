@@ -679,12 +679,15 @@ class OrderViewSet(viewsets.ModelViewSet):
                     order.save()
 
                     # Return order with Razorpay details
+                    # Get the active Razorpay key using our utility function
+                    key_id, _ = get_razorpay_keys()
+
                     response_data = OrderSerializer(order).data
                     response_data['razorpay'] = {
                         'order_id': razorpay_order['id'],
                         'amount': razorpay_order['amount'],
                         'currency': razorpay_order['currency'],
-                        'key_id': settings.RAZORPAY_KEY_ID
+                        'key_id': key_id
                     }
 
                     # Add customer details for Razorpay prefill
