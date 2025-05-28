@@ -8,6 +8,11 @@
             {% trans 'Sync Variants' %}
         </a>
     </li>
+    <li>
+        <a href="{% url 'admin:sync-images' original.pk %}" class="addlink">
+            {% trans 'Sync Images' %}
+        </a>
+    </li>
     {% endif %}
     {% if original.pk %}
     <li>

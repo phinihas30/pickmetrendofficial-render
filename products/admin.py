@@ -9,6 +9,7 @@ from django.urls import reverse
 from .models import Category, Product, ProductImage, Review, ProductVariant
 from printify.api_client import PrintifyAPIClient
 from .utils import clean_description, clean_description_with_ai
+from .image_sync_service import ImageSyncService
 
 
 class ProductImageForm(forms.ModelForm):
@@ -139,7 +140,8 @@ class ProductAdmin(admin.ModelAdmin):
     search_fields = ['name', 'description']
     prepopulated_fields = {'slug': ('name',)}
     inlines = [ProductVariantInline, ProductImageInline, ReviewInline]
-    readonly_fields = ['id', 'created_at', 'updated_at', 'discount_percentage_display', 'printify_id', 'cleaned']
+    readonly_fields = ['id', 'created_at', 'updated_at', 'discount_percentage_display', 'printify_id', 'cleaned', 'last_image_sync']
+    actions = ['sync_images_action']
     change_list_template = 'admin/products/product/change_list.html'
     change_form_template = 'admin/products/product/change_form.html'
 
@@ -149,6 +151,7 @@ class ProductAdmin(admin.ModelAdmin):
             path('sync-products/', self.admin_site.admin_view(self.sync_products_view), name='sync-products'),
             path('sync-product-variants/<uuid:product_id>/', self.admin_site.admin_view(self.sync_product_variants_view), name='sync-product-variants'),
             path('clean-description/<uuid:product_id>/', self.admin_site.admin_view(self.clean_description_view), name='clean-description'),
+            path('sync-images/<uuid:product_id>/', self.admin_site.admin_view(self.sync_images_view), name='sync-images'),
         ]
         return custom_urls + urls
 
@@ -822,18 +825,171 @@ class ProductAdmin(admin.ModelAdmin):
         return f"{obj.discount_percentage}%" if obj.discount_percentage > 0 else "-"
     discount_percentage_display.short_description = "Discount"
 
+    def sync_images_action(self, request, queryset):
+        """
+        Admin action to sync images for selected products
+        """
+        image_sync_service = ImageSyncService()
+
+        # Filter products that have Printify IDs
+        products_with_printify_id = queryset.filter(printify_id__isnull=False).exclude(printify_id='')
+        products_without_printify_id = queryset.filter(printify_id__isnull=True) | queryset.filter(printify_id='')
+
+        if products_without_printify_id.exists():
+            product_names = ', '.join([p.name for p in products_without_printify_id[:3]])
+            if products_without_printify_id.count() > 3:
+                product_names += f" and {products_without_printify_id.count() - 3} more"
+
+            self.message_user(
+                request,
+                f"Skipped {products_without_printify_id.count()} products without Printify ID: {product_names}",
+                messages.WARNING
+            )
+
+        if not products_with_printify_id.exists():
+            self.message_user(
+                request,
+                "No products with Printify ID found in selection.",
+                messages.ERROR
+            )
+            return
+
+        # Sync images for products with Printify ID
+        summary = image_sync_service.sync_multiple_products(products_with_printify_id)
+
+        # Display results
+        if summary['successful_syncs'] > 0:
+            self.message_user(
+                request,
+                f"Successfully synced images for {summary['successful_syncs']} products. "
+                f"Added {summary['total_images_added']} images, updated {summary['total_images_updated']} images.",
+                messages.SUCCESS
+            )
+
+        if summary['failed_syncs'] > 0:
+            error_messages = summary['errors'][:3]  # Show first 3 errors
+            error_text = '; '.join(error_messages)
+            if len(summary['errors']) > 3:
+                error_text += f" and {len(summary['errors']) - 3} more errors"
+
+            self.message_user(
+                request,
+                f"Failed to sync images for {summary['failed_syncs']} products. Errors: {error_text}",
+                messages.ERROR
+            )
+
+    sync_images_action.short_description = "Sync images from Printify"
+
+    def sync_images_view(self, request, product_id):
+        """
+        View to handle the sync images button click for a specific product
+        """
+        try:
+            # Get the product
+            product = Product.objects.get(pk=product_id)
+
+            # Check if product has a Printify ID
+            if not product.printify_id:
+                self.message_user(
+                    request,
+                    f"Product '{product.name}' does not have a Printify ID.",
+                    messages.ERROR
+                )
+                return HttpResponseRedirect(reverse('admin:products_product_change', args=[product_id]))
+
+            # Sync images for this product
+            image_sync_service = ImageSyncService()
+            result = image_sync_service.sync_product_images(product)
+
+            if result['success']:
+                self.message_user(
+                    request,
+                    f"Successfully synced images for '{product.name}': "
+                    f"{result['images_added']} added, {result['images_updated']} updated.",
+                    messages.SUCCESS
+                )
+            else:
+                error_text = '; '.join(result['errors'])
+                self.message_user(
+                    request,
+                    f"Failed to sync images for '{product.name}': {error_text}",
+                    messages.ERROR
+                )
+
+        except Product.DoesNotExist:
+            self.message_user(
+                request,
+                f"Product with ID {product_id} not found.",
+                messages.ERROR
+            )
+        except Exception as e:
+            self.message_user(
+                request,
+                f"Error syncing images: {str(e)}",
+                messages.ERROR
+            )
+
+        # Redirect back to the product detail page
+        return HttpResponseRedirect(reverse('admin:products_product_change', args=[product_id]))
+
 
 @admin.register(ProductImage)
 class ProductImageAdmin(admin.ModelAdmin):
     list_display = ['product', 'is_primary', 'has_image', 'created_at']
-    list_filter = ['is_primary']
+    list_filter = ['is_primary', 'product']
     search_fields = ['product__name', 'alt_text']
     fields = ['product', 'image_url', 'alt_text', 'is_primary']
+    actions = ['sync_product_images_action']
 
     def has_image(self, obj):
         return bool(getattr(obj, 'image_url', None))
     has_image.boolean = True
     has_image.short_description = 'Has Image'
+
+    def sync_product_images_action(self, request, queryset):
+        """
+        Admin action to sync images for products related to selected images
+        """
+        # Get unique products from selected images
+        products = set()
+        for image in queryset:
+            if image.product and image.product.printify_id:
+                products.add(image.product)
+
+        if not products:
+            self.message_user(
+                request,
+                "No products with Printify ID found for selected images.",
+                messages.ERROR
+            )
+            return
+
+        # Sync images for the products
+        image_sync_service = ImageSyncService()
+        summary = image_sync_service.sync_multiple_products(list(products))
+
+        # Display results
+        if summary['successful_syncs'] > 0:
+            self.message_user(
+                request,
+                f"Successfully synced images for {summary['successful_syncs']} products. "
+                f"Added {summary['total_images_added']} images, updated {summary['total_images_updated']} images.",
+                messages.SUCCESS
+            )
+
+        if summary['failed_syncs'] > 0:
+            error_messages = summary['errors'][:2]  # Show first 2 errors
+            error_text = '; '.join(error_messages)
+            if len(summary['errors']) > 2:
+                error_text += f" and {len(summary['errors']) - 2} more errors"
+
+            self.message_user(
+                request,
+                f"Failed to sync images for {summary['failed_syncs']} products. Errors: {error_text}",
+                messages.ERROR
+            )
+
+    sync_product_images_action.short_description = "Sync images from Printify for related products"
 
 
 @admin.register(ProductVariant)

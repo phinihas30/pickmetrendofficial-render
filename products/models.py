@@ -90,6 +90,10 @@ class Product(models.Model):
     cleaned = models.BooleanField(default=False,
                                  help_text="Indicates if the product description has been cleaned")
 
+    # Image sync tracking field
+    last_image_sync = models.DateTimeField(blank=True, null=True,
+                                          help_text="Timestamp of the last image sync from Printify")
+
     class Meta:
         ordering = ['-created_at']
 
