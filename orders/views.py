@@ -571,6 +571,14 @@ class OrderViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        # Check if payment method is COD and reject it
+        if request.data.get('payment_method', '').lower() == 'cod':
+            print("Error: COD payment method is not available")
+            return Response(
+                {'detail': 'Cash on Delivery is currently not available. Please use our secure online payment options (Credit/Debit Cards, UPI, Net Banking, Digital Wallets).'},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         # Validate the data with the serializer
         serializer = OrderCreateSerializer(data=request.data)
         if not serializer.is_valid():
