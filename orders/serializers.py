@@ -10,20 +10,10 @@ class CartItemSerializer(serializers.ModelSerializer):
     total_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     quantity = serializers.IntegerField(min_value=1, default=1)
     variant_id = serializers.CharField(required=False, allow_null=True, allow_blank=True)
-    variant_details = serializers.SerializerMethodField()
-    variant_price = serializers.SerializerMethodField()
 
     class Meta:
         model = CartItem
-        fields = ['id', 'product', 'product_id', 'quantity', 'variant_id', 'variant_details', 'variant_price', 'total_price']
-
-    def get_variant_details(self, obj):
-        """Get variant details (color, size, title) for this cart item"""
-        return obj.get_variant_details()
-
-    def get_variant_price(self, obj):
-        """Get the price for this cart item's variant"""
-        return obj.get_variant_price()
+        fields = ['id', 'product', 'product_id', 'quantity', 'variant_id', 'total_price']
 
     def validate_product_id(self, value):
         """
@@ -37,6 +27,30 @@ class CartItemSerializer(serializers.ModelSerializer):
         except Product.DoesNotExist:
             raise serializers.ValidationError("Product not found.")
 
+    def validate(self, data):
+        """
+        Validate variant_id if provided
+        """
+        variant_id = data.get('variant_id')
+        product_id = data.get('product_id')
+
+        if variant_id and product_id:
+            try:
+                product = Product.objects.get(id=product_id)
+                # Check if variant exists for this product
+                from products.models import ProductVariant
+                if not ProductVariant.objects.filter(
+                    product=product,
+                    variant_id=variant_id
+                ).exists():
+                    raise serializers.ValidationError({
+                        "variant_id": f"Variant with ID '{variant_id}' not found for this product."
+                    })
+            except Product.DoesNotExist:
+                pass  # Will be caught by product_id validation
+
+        return data
+
     def create(self, validated_data):
         cart = validated_data.get('cart')
         product_id = validated_data.pop('product_id')
@@ -49,15 +63,9 @@ class CartItemSerializer(serializers.ModelSerializer):
             if product.stock < quantity:
                 raise serializers.ValidationError({"quantity": f"Not enough stock. Only {product.stock} available."})
 
-            # Check if cart item exists with the same variant
-            variant_id = validated_data.get('variant_id')
+            # Check if cart item exists
             try:
-                # Look for existing cart item with same product and variant
-                if variant_id:
-                    cart_item = CartItem.objects.get(cart=cart, product=product, variant_id=variant_id)
-                else:
-                    cart_item = CartItem.objects.get(cart=cart, product=product, variant_id__isnull=True)
-
+                cart_item = CartItem.objects.get(cart=cart, product=product)
                 # Check if the new total quantity exceeds stock
                 new_quantity = cart_item.quantity + quantity
                 if product.stock < new_quantity:
