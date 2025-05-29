@@ -10,10 +10,20 @@ class CartItemSerializer(serializers.ModelSerializer):
     total_price = serializers.DecimalField(max_digits=10, decimal_places=2, read_only=True)
     quantity = serializers.IntegerField(min_value=1, default=1)
     variant_id = serializers.CharField(required=False, allow_null=True, allow_blank=True)
+    variant_details = serializers.SerializerMethodField()
+    variant_price = serializers.SerializerMethodField()
 
     class Meta:
         model = CartItem
-        fields = ['id', 'product', 'product_id', 'quantity', 'variant_id', 'total_price']
+        fields = ['id', 'product', 'product_id', 'quantity', 'variant_id', 'variant_details', 'variant_price', 'total_price']
+
+    def get_variant_details(self, obj):
+        """Get variant details (color, size, title) for this cart item"""
+        return obj.get_variant_details()
+
+    def get_variant_price(self, obj):
+        """Get the price for this cart item's variant"""
+        return obj.get_variant_price()
 
     def validate_product_id(self, value):
         """
