@@ -47,7 +47,43 @@ class CartItem(models.Model):
 
     @property
     def total_price(self):
-        return self.product.price * self.quantity
+        """Calculate total price using variant price if available, otherwise product price"""
+        price = self.get_variant_price()
+        return price * self.quantity
+
+    def get_variant_price(self):
+        """Get the price for this cart item's variant, or fallback to product price"""
+        if self.variant_id:
+            try:
+                from products.models import ProductVariant
+                variant = ProductVariant.objects.get(
+                    product=self.product,
+                    variant_id=self.variant_id
+                )
+                return variant.price
+            except ProductVariant.DoesNotExist:
+                pass
+        return self.product.price
+
+    def get_variant_details(self):
+        """Get variant details (color, size, title) if available"""
+        if self.variant_id:
+            try:
+                from products.models import ProductVariant
+                variant = ProductVariant.objects.get(
+                    product=self.product,
+                    variant_id=self.variant_id
+                )
+                return {
+                    'id': variant.variant_id,
+                    'title': variant.title,
+                    'color': variant.color,
+                    'size': variant.size,
+                    'price': variant.price
+                }
+            except ProductVariant.DoesNotExist:
+                pass
+        return None
 
 
 class Order(models.Model):
