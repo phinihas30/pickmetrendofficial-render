@@ -73,9 +73,15 @@ class CartItemSerializer(serializers.ModelSerializer):
             if product.stock < quantity:
                 raise serializers.ValidationError({"quantity": f"Not enough stock. Only {product.stock} available."})
 
-            # Check if cart item exists
+            # Check if cart item exists with the same variant
+            variant_id = validated_data.get('variant_id')
             try:
-                cart_item = CartItem.objects.get(cart=cart, product=product)
+                # Look for existing cart item with same product and variant
+                if variant_id:
+                    cart_item = CartItem.objects.get(cart=cart, product=product, variant_id=variant_id)
+                else:
+                    cart_item = CartItem.objects.get(cart=cart, product=product, variant_id__isnull=True)
+
                 # Check if the new total quantity exceeds stock
                 new_quantity = cart_item.quantity + quantity
                 if product.stock < new_quantity:
