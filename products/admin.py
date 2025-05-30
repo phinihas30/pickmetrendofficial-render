@@ -935,16 +935,42 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(ProductImage)
 class ProductImageAdmin(admin.ModelAdmin):
-    list_display = ['product', 'is_primary', 'has_image', 'created_at']
+    list_display = ['product', 'is_primary', 'has_image', 'image_preview', 'created_at']
     list_filter = ['is_primary', 'product']
     search_fields = ['product__name', 'alt_text']
-    fields = ['product', 'image_url', 'alt_text', 'is_primary']
+    fields = ['product', 'image', 'image_url', 'alt_text', 'is_primary']
+    readonly_fields = ['image_preview']
     actions = ['sync_product_images_action']
 
     def has_image(self, obj):
-        return bool(getattr(obj, 'image_url', None))
+        try:
+            return bool(getattr(obj, 'image', None)) or bool(getattr(obj, 'image_url', None))
+        except Exception:
+            return False
     has_image.boolean = True
     has_image.short_description = 'Has Image'
+
+    def image_preview(self, obj):
+        try:
+            # First try to use image_url if available
+            if hasattr(obj, 'image_url') and obj.image_url:
+                return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image_url)
+            # Then try to use the local image
+            elif hasattr(obj, 'image') and obj.image:
+                try:
+                    # Handle both file objects and string URLs
+                    if hasattr(obj.image, 'url'):
+                        return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image.url)
+                    elif isinstance(obj.image, str) and obj.image.startswith(('http://', 'https://')):
+                        return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image)
+                    else:
+                        return "Invalid image format"
+                except Exception as e:
+                    return f"Error loading image: {str(e)}"
+            return "No image"
+        except Exception as e:
+            return f"Preview error: {str(e)}"
+    image_preview.short_description = 'Preview'
 
     def sync_product_images_action(self, request, queryset):
         """
