@@ -6,7 +6,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('products', '0013_fix_production_image_field'),
+        ('products', '0015_alter_productimage_image_url'),
         ('products', '0016_add_last_image_sync'),
     ]
 
