@@ -129,7 +129,10 @@ urlpatterns = [
     path('razorpay/test/verify_test_payment/', orders_views.verify_test_payment, name='verify_test_payment'),
 ]
 
-# Serve media files in development
-if settings.DEBUG:
+# Serve media files in development and production (when enabled)
+if settings.DEBUG or getattr(settings, 'SERVE_MEDIA_IN_PRODUCTION', False):
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
+
+# Serve static files in development only (production uses whitenoise)
+if settings.DEBUG:
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)

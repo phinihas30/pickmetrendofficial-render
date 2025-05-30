@@ -212,42 +212,46 @@ STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
-# Base URL for absolute URL generation
-BASE_URL = os.getenv('BASE_URL', 'http://localhost:8000')
-
-# Ensure media directory exists
-os.makedirs(MEDIA_ROOT, exist_ok=True)
-
 # For production deployment
 if not DEBUG:
-    # Check if we're using AWS S3 for storage
-    USE_S3 = os.environ.get('USE_S3', 'true').lower() == 'true'
+    # Check if we should serve media files via Django in production (for Render)
+    SERVE_MEDIA_IN_PRODUCTION = os.getenv('SERVE_MEDIA_IN_PRODUCTION', 'true').lower() == 'true'
 
-    if USE_S3:
-        # AWS S3 settings
-        AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID', '')
-        AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY', '')
-        AWS_STORAGE_BUCKET_NAME = os.environ.get('AWS_STORAGE_BUCKET_NAME', 'pickmetrend-media')
-        AWS_S3_REGION_NAME = os.environ.get('AWS_S3_REGION_NAME', 'us-east-1')
-        AWS_S3_CUSTOM_DOMAIN = f'{AWS_STORAGE_BUCKET_NAME}.s3.amazonaws.com'
-        AWS_S3_OBJECT_PARAMETERS = {
-            'CacheControl': 'max-age=86400',
-        }
-
-        # Static files settings
-        STATICFILES_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
-        STATIC_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/static/'
-
-        # Media files settings
-        DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
-        MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/media/'
-
-        print("Using AWS S3 for static and media files")
-    else:
-        # Use whitenoise for static file serving
+    if SERVE_MEDIA_IN_PRODUCTION:
+        print("Serving media files via Django in production (Render deployment)")
+        # Use whitenoise for static file serving only
         MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
         STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
-        print("Using whitenoise for static files")
+        # Media files will be served by Django URLs (configured in urls.py)
+    else:
+        # Check if we're using AWS S3 for storage
+        USE_S3 = os.environ.get('USE_S3', 'false').lower() == 'true'
+
+        if USE_S3:
+            # AWS S3 settings
+            AWS_ACCESS_KEY_ID = os.environ.get('AWS_ACCESS_KEY_ID', '')
+            AWS_SECRET_ACCESS_KEY = os.environ.get('AWS_SECRET_ACCESS_KEY', '')
+            AWS_STORAGE_BUCKET_NAME = os.environ.get('AWS_STORAGE_BUCKET_NAME', 'pickmetrend-media')
+            AWS_S3_REGION_NAME = os.environ.get('AWS_S3_REGION_NAME', 'us-east-1')
+            AWS_S3_CUSTOM_DOMAIN = f'{AWS_STORAGE_BUCKET_NAME}.s3.amazonaws.com'
+            AWS_S3_OBJECT_PARAMETERS = {
+                'CacheControl': 'max-age=86400',
+            }
+
+            # Static files settings
+            STATICFILES_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+            STATIC_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/static/'
+
+            # Media files settings
+            DEFAULT_FILE_STORAGE = 'storages.backends.s3boto3.S3Boto3Storage'
+            MEDIA_URL = f'https://{AWS_S3_CUSTOM_DOMAIN}/media/'
+
+            print("Using AWS S3 for static and media files")
+        else:
+            # Use whitenoise for static file serving
+            MIDDLEWARE.insert(1, 'whitenoise.middleware.WhiteNoiseMiddleware')
+            STATICFILES_STORAGE = 'whitenoise.storage.CompressedManifestStaticFilesStorage'
+            print("Using whitenoise for static files only")
 
 # File upload settings
 FILE_UPLOAD_MAX_MEMORY_SIZE = 5242880  # 5 MB
