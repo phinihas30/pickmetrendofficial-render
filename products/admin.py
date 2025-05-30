@@ -57,56 +57,29 @@ class ProductImageInline(admin.TabularInline):
 
     def get_formset(self, request, obj=None, **kwargs):
         """
-        Override to add custom initialization with error handling
+        Override to add custom initialization
         """
-        try:
-            formset = super().get_formset(request, obj, **kwargs)
+        formset = super().get_formset(request, obj, **kwargs)
 
-            # Store original init
-            original_init = formset.form.__init__
+        # Store original init
+        original_init = formset.form.__init__
 
-            # Define custom init with error handling
-            def custom_init(self, *args, **kwargs):
-                try:
-                    original_init(self, *args, **kwargs)
+        # Define custom init
+        def custom_init(self, *args, **kwargs):
+            original_init(self, *args, **kwargs)
 
-                    # If this is an existing instance with a URL in the image field
-                    instance = kwargs.get('instance')
-                    if instance and instance.pk:
-                        try:
-                            # Safely check if image field contains a URL
-                            if hasattr(instance, 'image') and instance.image:
-                                if isinstance(instance.image, str) and instance.image.startswith(('http://', 'https://')):
-                                    # Move the URL to image_url field and clear image field
-                                    if not getattr(instance, 'image_url', None):
-                                        instance.image_url = instance.image
-                                    instance.image = None
-                        except Exception as e:
-                            # Log the error but don't break the form
-                            import logging
-                            logger = logging.getLogger(__name__)
-                            logger.warning(f"Error processing image field for ProductImage {instance.pk}: {str(e)}")
+            # If this is an existing instance with a URL in the image field
+            instance = kwargs.get('instance')
+            if instance and instance.pk and isinstance(instance.image, str) and instance.image.startswith(('http://', 'https://')):
+                # Move the URL to image_url field and clear image field
+                if not instance.image_url:
+                    instance.image_url = instance.image
+                instance.image = None
 
-                except Exception as e:
-                    # If custom init fails, fall back to original
-                    import logging
-                    logger = logging.getLogger(__name__)
-                    logger.error(f"Error in ProductImageInline custom init: {str(e)}")
-                    original_init(self, *args, **kwargs)
+        # Replace init
+        formset.form.__init__ = custom_init
 
-            # Replace init
-            formset.form.__init__ = custom_init
-
-            return formset
-
-        except Exception as e:
-            # If formset creation fails completely, return a basic formset
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error creating ProductImageInline formset: {str(e)}")
-
-            # Return basic formset without custom initialization
-            return super().get_formset(request, obj, **kwargs)
+        return formset
 
 
 class ProductVariantInline(admin.TabularInline):
@@ -171,67 +144,6 @@ class ProductAdmin(admin.ModelAdmin):
     actions = ['sync_images_action']
     change_list_template = 'admin/products/product/change_list.html'
     change_form_template = 'admin/products/product/change_form.html'
-
-    def get_object(self, request, object_id, from_field=None):
-        """
-        Override to add error handling for object retrieval
-        """
-        try:
-            return super().get_object(request, object_id, from_field)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error retrieving product {object_id}: {str(e)}")
-            return None
-
-    def change_view(self, request, object_id, form_url='', extra_context=None):
-        """
-        Override change view to add error handling
-        """
-        try:
-            return super().change_view(request, object_id, form_url, extra_context)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error in product change view {object_id}: {str(e)}")
-
-            # Try to provide a helpful error message
-            from django.contrib import messages
-            from django.shortcuts import redirect
-
-            messages.error(request, f"Error loading product: {str(e)}")
-            return redirect('admin:products_product_changelist')
-
-    def get_form(self, request, obj=None, **kwargs):
-        """
-        Override to add error handling for form creation
-        """
-        try:
-            return super().get_form(request, obj, **kwargs)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error creating form for product {obj.id if obj else 'new'}: {str(e)}")
-            # Return a basic form as fallback
-            from django import forms
-            class SafeProductForm(forms.ModelForm):
-                class Meta:
-                    model = Product
-                    fields = ['name', 'slug', 'description', 'price', 'stock', 'is_active']
-            return SafeProductForm
-
-    def get_inline_instances(self, request, obj=None):
-        """
-        Override to add error handling for inline instances
-        """
-        try:
-            return super().get_inline_instances(request, obj)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error creating inline instances for product {obj.id if obj else 'new'}: {str(e)}")
-            # Return empty list as fallback
-            return []
 
     def get_urls(self):
         urls = super().get_urls()
@@ -1019,6 +931,86 @@ class ProductAdmin(admin.ModelAdmin):
 
         # Redirect back to the product detail page
         return HttpResponseRedirect(reverse('admin:products_product_change', args=[product_id]))
+
+    def get_object(self, request, object_id, from_field=None):
+        """
+        Override to add error handling for object retrieval
+        """
+        try:
+            return super().get_object(request, object_id, from_field)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error retrieving product {object_id}: {str(e)}")
+            return None
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        """
+        Override change view to add error handling
+        """
+        try:
+            return super().change_view(request, object_id, form_url, extra_context)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error in product change view {object_id}: {str(e)}")
+
+            # Try to provide a helpful error message
+            from django.contrib import messages
+            from django.shortcuts import redirect
+
+            messages.error(request, f"Error loading product: {str(e)}")
+            return redirect('admin:products_product_changelist')
+
+    def save_model(self, request, obj, form, change):
+        """
+        Override to add error handling for model saving
+        """
+        try:
+            super().save_model(request, obj, form, change)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error saving product {obj.id if obj else 'new'}: {str(e)}")
+
+            # Try to provide a helpful error message
+            from django.contrib import messages
+            messages.error(request, f"Error saving product: {str(e)}")
+            raise
+
+    def save_formset(self, request, form, formset, change):
+        """
+        Override to add error handling for formset saving
+        """
+        try:
+            super().save_formset(request, form, formset, change)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error saving formset for product: {str(e)}")
+
+            # Try to provide a helpful error message
+            from django.contrib import messages
+            messages.error(request, f"Error saving related data: {str(e)}")
+            raise
+
+    def response_change(self, request, obj):
+        """
+        Override to add error handling for response generation
+        """
+        try:
+            return super().response_change(request, obj)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error generating response for product {obj.id}: {str(e)}")
+
+            # Try to provide a helpful error message
+            from django.contrib import messages
+            from django.shortcuts import redirect
+
+            messages.error(request, f"Error processing request: {str(e)}")
+            return redirect('admin:products_product_changelist')
 
 
 @admin.register(ProductImage)
