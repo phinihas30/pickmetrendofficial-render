@@ -57,29 +57,56 @@ class ProductImageInline(admin.TabularInline):
 
     def get_formset(self, request, obj=None, **kwargs):
         """
-        Override to add custom initialization
+        Override to add custom initialization with error handling
         """
-        formset = super().get_formset(request, obj, **kwargs)
+        try:
+            formset = super().get_formset(request, obj, **kwargs)
 
-        # Store original init
-        original_init = formset.form.__init__
+            # Store original init
+            original_init = formset.form.__init__
 
-        # Define custom init
-        def custom_init(self, *args, **kwargs):
-            original_init(self, *args, **kwargs)
+            # Define custom init with error handling
+            def custom_init(self, *args, **kwargs):
+                try:
+                    original_init(self, *args, **kwargs)
 
-            # If this is an existing instance with a URL in the image field
-            instance = kwargs.get('instance')
-            if instance and instance.pk and isinstance(instance.image, str) and instance.image.startswith(('http://', 'https://')):
-                # Move the URL to image_url field and clear image field
-                if not instance.image_url:
-                    instance.image_url = instance.image
-                instance.image = None
+                    # If this is an existing instance with a URL in the image field
+                    instance = kwargs.get('instance')
+                    if instance and instance.pk:
+                        try:
+                            # Safely check if image field contains a URL
+                            if hasattr(instance, 'image') and instance.image:
+                                if isinstance(instance.image, str) and instance.image.startswith(('http://', 'https://')):
+                                    # Move the URL to image_url field and clear image field
+                                    if not getattr(instance, 'image_url', None):
+                                        instance.image_url = instance.image
+                                    instance.image = None
+                        except Exception as e:
+                            # Log the error but don't break the form
+                            import logging
+                            logger = logging.getLogger(__name__)
+                            logger.warning(f"Error processing image field for ProductImage {instance.pk}: {str(e)}")
 
-        # Replace init
-        formset.form.__init__ = custom_init
+                except Exception as e:
+                    # If custom init fails, fall back to original
+                    import logging
+                    logger = logging.getLogger(__name__)
+                    logger.error(f"Error in ProductImageInline custom init: {str(e)}")
+                    original_init(self, *args, **kwargs)
 
-        return formset
+            # Replace init
+            formset.form.__init__ = custom_init
+
+            return formset
+
+        except Exception as e:
+            # If formset creation fails completely, return a basic formset
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error creating ProductImageInline formset: {str(e)}")
+
+            # Return basic formset without custom initialization
+            return super().get_formset(request, obj, **kwargs)
 
 
 class ProductVariantInline(admin.TabularInline):
@@ -144,6 +171,67 @@ class ProductAdmin(admin.ModelAdmin):
     actions = ['sync_images_action']
     change_list_template = 'admin/products/product/change_list.html'
     change_form_template = 'admin/products/product/change_form.html'
+
+    def get_object(self, request, object_id, from_field=None):
+        """
+        Override to add error handling for object retrieval
+        """
+        try:
+            return super().get_object(request, object_id, from_field)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error retrieving product {object_id}: {str(e)}")
+            return None
+
+    def change_view(self, request, object_id, form_url='', extra_context=None):
+        """
+        Override change view to add error handling
+        """
+        try:
+            return super().change_view(request, object_id, form_url, extra_context)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error in product change view {object_id}: {str(e)}")
+
+            # Try to provide a helpful error message
+            from django.contrib import messages
+            from django.shortcuts import redirect
+
+            messages.error(request, f"Error loading product: {str(e)}")
+            return redirect('admin:products_product_changelist')
+
+    def get_form(self, request, obj=None, **kwargs):
+        """
+        Override to add error handling for form creation
+        """
+        try:
+            return super().get_form(request, obj, **kwargs)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error creating form for product {obj.id if obj else 'new'}: {str(e)}")
+            # Return a basic form as fallback
+            from django import forms
+            class SafeProductForm(forms.ModelForm):
+                class Meta:
+                    model = Product
+                    fields = ['name', 'slug', 'description', 'price', 'stock', 'is_active']
+            return SafeProductForm
+
+    def get_inline_instances(self, request, obj=None):
+        """
+        Override to add error handling for inline instances
+        """
+        try:
+            return super().get_inline_instances(request, obj)
+        except Exception as e:
+            import logging
+            logger = logging.getLogger(__name__)
+            logger.error(f"Error creating inline instances for product {obj.id if obj else 'new'}: {str(e)}")
+            # Return empty list as fallback
+            return []
 
     def get_urls(self):
         urls = super().get_urls()
@@ -935,42 +1023,16 @@ class ProductAdmin(admin.ModelAdmin):
 
 @admin.register(ProductImage)
 class ProductImageAdmin(admin.ModelAdmin):
-    list_display = ['product', 'is_primary', 'has_image', 'image_preview', 'created_at']
+    list_display = ['product', 'is_primary', 'has_image', 'created_at']
     list_filter = ['is_primary', 'product']
     search_fields = ['product__name', 'alt_text']
-    fields = ['product', 'image', 'image_url', 'alt_text', 'is_primary']
-    readonly_fields = ['image_preview']
+    fields = ['product', 'image_url', 'alt_text', 'is_primary']
     actions = ['sync_product_images_action']
 
     def has_image(self, obj):
-        try:
-            return bool(getattr(obj, 'image', None)) or bool(getattr(obj, 'image_url', None))
-        except Exception:
-            return False
+        return bool(getattr(obj, 'image_url', None))
     has_image.boolean = True
     has_image.short_description = 'Has Image'
-
-    def image_preview(self, obj):
-        try:
-            # First try to use image_url if available
-            if hasattr(obj, 'image_url') and obj.image_url:
-                return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image_url)
-            # Then try to use the local image
-            elif hasattr(obj, 'image') and obj.image:
-                try:
-                    # Handle both file objects and string URLs
-                    if hasattr(obj.image, 'url'):
-                        return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image.url)
-                    elif isinstance(obj.image, str) and obj.image.startswith(('http://', 'https://')):
-                        return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', obj.image)
-                    else:
-                        return "Invalid image format"
-                except Exception as e:
-                    return f"Error loading image: {str(e)}"
-            return "No image"
-        except Exception as e:
-            return f"Preview error: {str(e)}"
-    image_preview.short_description = 'Preview'
 
     def sync_product_images_action(self, request, queryset):
         """

@@ -24,6 +24,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
 from orders import views as orders_views
 from printify.health_check import printify_health_check, printify_detailed_status
+from products import debug_views
 
 def home_view(request):
     """Simple view to handle the root URL"""
@@ -127,12 +128,13 @@ urlpatterns = [
     path('razorpay/test/', orders_views.razorpay_test_view, name='razorpay_test'),
     path('razorpay/test/create_test_order/', orders_views.create_test_order, name='create_test_order'),
     path('razorpay/test/verify_test_payment/', orders_views.verify_test_payment, name='verify_test_payment'),
+
+    # Debug views for production troubleshooting
+    path('debug/product/<uuid:product_id>/', include('products.debug_urls')),
+    path('debug/system/', debug_views.debug_system_info, name='debug_system_info'),
 ]
 
-# Serve media files in development and production (when enabled)
-if settings.DEBUG or getattr(settings, 'SERVE_MEDIA_IN_PRODUCTION', False):
-    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
-
-# Serve static files in development only (production uses whitenoise)
+# Serve media files in development
 if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
