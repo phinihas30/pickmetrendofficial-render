@@ -25,7 +25,8 @@ class URLOrFileField(models.ImageField):
             # Store the URL in the image_url field if it exists
             if hasattr(model_instance, 'image_url'):
                 setattr(model_instance, 'image_url', file)
-            # Return None to avoid trying to save a URL as a file
+            # Clear the image field to avoid trying to save a URL as a file
+            setattr(model_instance, self.attname, None)
             return None
 
         # For regular files, just return them

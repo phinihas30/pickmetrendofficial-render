@@ -42,3 +42,7 @@ services:
         generateValue: true
       - key: REDIS_URL
         value: redis://localhost:6379/0
+      - key: SERVE_MEDIA_IN_PRODUCTION
+        value: true
+      - key: BASE_URL
+        value: https://pickmetrendofficial-render.onrender.com
