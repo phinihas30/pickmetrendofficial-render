@@ -141,7 +141,7 @@ class ProductImage(models.Model):
     Product image model
     """
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
-    image = URLOrFileField(upload_to='products/', validators=[validate_image_file], blank=True, null=True)
+    image = models.ImageField(upload_to='products/', blank=True, null=True)
     image_url = models.URLField(max_length=500, blank=True, null=True, help_text="URL for the image (used for display only)")
     alt_text = models.CharField(max_length=100, blank=True, null=True)
     is_primary = models.BooleanField(default=False)
@@ -155,15 +155,42 @@ class ProductImage(models.Model):
 
     @property
     def image_display_url(self):
-        """Return the URL to display for this image"""
-        if self.image_url:
-            return self.image_url
-        elif self.image:
-            try:
-                return self.image.url
-            except:
-                return None
-        return None
+        """Return the URL to display for this image - safely handles missing files"""
+        try:
+            # First try image_url field (for external URLs)
+            if self.image_url:
+                return self.image_url
+
+            # Then try local image file
+            elif self.image:
+                # Check if file exists before trying to get URL
+                if hasattr(self.image, 'path'):
+                    import os
+                    if os.path.exists(self.image.path):
+                        return self.image.url
+                    else:
+                        # File doesn't exist, return None
+                        return None
+                else:
+                    # No path attribute, try to get URL anyway
+                    return self.image.url
+
+            return None
+        except Exception:
+            # If any error occurs, return None safely
+            return None
+
+    def file_exists(self):
+        """
+        Check if the image file actually exists on disk
+        """
+        try:
+            if self.image and hasattr(self.image, 'path'):
+                import os
+                return os.path.exists(self.image.path)
+            return False
+        except Exception:
+            return False
 
 
 

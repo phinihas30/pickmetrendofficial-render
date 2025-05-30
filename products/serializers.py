@@ -34,30 +34,29 @@ class ProductImageSerializer(serializers.ModelSerializer):
         fields = ['id', 'image', 'alt_text', 'is_primary']
 
     def get_image(self, obj):
-        # If image_url is set, return that directly
-        if obj.image_url:
-            return obj.image_url
+        try:
+            # Use the safe image_display_url property first
+            image_url = obj.image_display_url
+            if image_url:
+                # If it's already a full URL, return it
+                if image_url.startswith(('http://', 'https://')):
+                    return image_url
 
-        # Otherwise try to get the image file URL
-        if obj.image:
-            try:
+                # If it's a relative URL, make it absolute
                 request = self.context.get('request')
                 if request:
-                    return request.build_absolute_uri(obj.image.url)
+                    return request.build_absolute_uri(image_url)
 
                 # If no request object, construct URL manually
                 base_url = getattr(settings, 'BASE_URL', 'http://localhost:8000')
-                return f"{base_url}{settings.MEDIA_URL}{obj.image}"
-            except Exception as e:
-                print(f"Error getting image URL for {obj}: {str(e)}")
-                # If the image is a string and looks like a URL, return it directly
-                if isinstance(obj.image, str) and obj.image.startswith(('http://', 'https://')):
-                    return obj.image
+                return f"{base_url.rstrip('/')}{image_url}"
 
-                # Return a placeholder if all else fails
-                return "https://via.placeholder.com/400x400?text=No+Image"
+            # If no image available, return placeholder
+            return "https://via.placeholder.com/400x400?text=No+Image"
 
-        return None
+        except Exception as e:
+            print(f"Error getting image URL for {obj}: {str(e)}")
+            return "https://via.placeholder.com/400x400?text=No+Image"
 
     def validate_image(self, value):
         """
@@ -107,33 +106,36 @@ class ProductListSerializer(serializers.ModelSerializer):
         if obj.images.exists():
             image = obj.images.filter(is_primary=True).first() or obj.images.first()
             try:
-                # If image_url is set, use that directly
-                if image.image_url:
-                    image_url = image.image_url
-                # Otherwise try to get the image file URL
-                elif image.image:
-                    request = self.context.get('request')
-                    if request:
-                        image_url = request.build_absolute_uri(image.image.url)
+                # Use the safe image_display_url property
+                image_url = image.image_display_url
+                if image_url:
+                    # If it's already a full URL, return it
+                    if image_url.startswith(('http://', 'https://')):
+                        final_url = image_url
                     else:
-                        # If no request object, construct URL manually
-                        base_url = getattr(settings, 'BASE_URL', 'http://localhost:8000')
-                        image_url = f"{base_url}{settings.MEDIA_URL}{image.image}"
+                        # If it's a relative URL, make it absolute
+                        request = self.context.get('request')
+                        if request:
+                            final_url = request.build_absolute_uri(image_url)
+                        else:
+                            # If no request object, construct URL manually
+                            base_url = getattr(settings, 'BASE_URL', 'http://localhost:8000')
+                            final_url = f"{base_url.rstrip('/')}{image_url}"
                 else:
                     # No image available
-                    image_url = "https://via.placeholder.com/400x400?text=No+Image"
+                    final_url = "https://via.placeholder.com/400x400?text=No+Image"
 
                 return {
                     'id': image.id,
-                    'image': image_url,
-                    'alt_text': image.alt_text
+                    'image': final_url,
+                    'alt_text': image.alt_text or "Product image"
                 }
             except Exception as e:
                 # Handle potential errors with image URLs
                 print(f"Error getting image URL for product {obj.name}: {str(e)}")
                 # Return a placeholder if all else fails
                 return {
-                    'id': image.id,
+                    'id': image.id if image else None,
                     'image': "https://via.placeholder.com/400x400?text=No+Image",
                     'alt_text': "Image not available"
                 }

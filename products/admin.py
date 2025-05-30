@@ -932,99 +932,55 @@ class ProductAdmin(admin.ModelAdmin):
         # Redirect back to the product detail page
         return HttpResponseRedirect(reverse('admin:products_product_change', args=[product_id]))
 
-    def get_object(self, request, object_id, from_field=None):
-        """
-        Override to add error handling for object retrieval
-        """
-        try:
-            return super().get_object(request, object_id, from_field)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error retrieving product {object_id}: {str(e)}")
-            return None
-
-    def change_view(self, request, object_id, form_url='', extra_context=None):
-        """
-        Override change view to add error handling
-        """
-        try:
-            return super().change_view(request, object_id, form_url, extra_context)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error in product change view {object_id}: {str(e)}")
-
-            # Try to provide a helpful error message
-            from django.contrib import messages
-            from django.shortcuts import redirect
-
-            messages.error(request, f"Error loading product: {str(e)}")
-            return redirect('admin:products_product_changelist')
-
-    def save_model(self, request, obj, form, change):
-        """
-        Override to add error handling for model saving
-        """
-        try:
-            super().save_model(request, obj, form, change)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error saving product {obj.id if obj else 'new'}: {str(e)}")
-
-            # Try to provide a helpful error message
-            from django.contrib import messages
-            messages.error(request, f"Error saving product: {str(e)}")
-            raise
-
-    def save_formset(self, request, form, formset, change):
-        """
-        Override to add error handling for formset saving
-        """
-        try:
-            super().save_formset(request, form, formset, change)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error saving formset for product: {str(e)}")
-
-            # Try to provide a helpful error message
-            from django.contrib import messages
-            messages.error(request, f"Error saving related data: {str(e)}")
-            raise
-
-    def response_change(self, request, obj):
-        """
-        Override to add error handling for response generation
-        """
-        try:
-            return super().response_change(request, obj)
-        except Exception as e:
-            import logging
-            logger = logging.getLogger(__name__)
-            logger.error(f"Error generating response for product {obj.id}: {str(e)}")
-
-            # Try to provide a helpful error message
-            from django.contrib import messages
-            from django.shortcuts import redirect
-
-            messages.error(request, f"Error processing request: {str(e)}")
-            return redirect('admin:products_product_changelist')
-
 
 @admin.register(ProductImage)
 class ProductImageAdmin(admin.ModelAdmin):
-    list_display = ['product', 'is_primary', 'has_image', 'created_at']
+    list_display = ['product', 'is_primary', 'has_image', 'image_preview', 'file_status', 'created_at']
     list_filter = ['is_primary', 'product']
     search_fields = ['product__name', 'alt_text']
-    fields = ['product', 'image_url', 'alt_text', 'is_primary']
+    fields = ['product', 'image', 'image_url', 'alt_text', 'is_primary']
+    readonly_fields = ['image_preview', 'file_status']
     actions = ['sync_product_images_action']
 
     def has_image(self, obj):
-        return bool(getattr(obj, 'image_url', None))
+        try:
+            # Use the safe image_display_url property
+            return bool(obj.image_display_url)
+        except Exception:
+            return False
     has_image.boolean = True
     has_image.short_description = 'Has Image'
+
+    def image_preview(self, obj):
+        try:
+            # Use the safe image_display_url property
+            image_url = obj.image_display_url
+            if image_url:
+                return format_html('<img src="{}" style="max-height: 50px; max-width: 100px;" />', image_url)
+            else:
+                # Check if file exists but is missing
+                if obj.image and not obj.file_exists():
+                    return format_html('<span style="color: red;">Missing file: {}</span>', str(obj.image))
+                return "No image"
+        except Exception as e:
+            return f"Preview error: {str(e)}"
+    image_preview.short_description = 'Preview'
+
+    def file_status(self, obj):
+        """Show file status for debugging"""
+        try:
+            if obj.image_url:
+                return format_html('<span style="color: green;">External URL</span>')
+            elif obj.image:
+                if obj.file_exists():
+                    return format_html('<span style="color: green;">File exists</span>')
+                else:
+                    return format_html('<span style="color: red;">File missing</span>')
+            else:
+                return format_html('<span style="color: gray;">No image</span>')
+        except Exception as e:
+            return f"Error: {str(e)}"
+    file_status.short_description = 'File Status'
 
     def sync_product_images_action(self, request, queryset):
         """

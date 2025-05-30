@@ -25,9 +25,27 @@ class URLOrFileField(models.ImageField):
             # Store the URL in the image_url field if it exists
             if hasattr(model_instance, 'image_url'):
                 setattr(model_instance, 'image_url', file)
-            # Clear the image field to avoid trying to save a URL as a file
-            setattr(model_instance, self.attname, None)
+            # Return None to avoid trying to save a URL as a file
             return None
 
         # For regular files, just return them
         return super().pre_save(model_instance, add)
+
+    def value_from_object(self, obj):
+        """
+        Override to safely handle missing files
+        """
+        try:
+            value = super().value_from_object(obj)
+
+            # If we have a file value, check if it actually exists
+            if value and hasattr(value, 'path'):
+                import os
+                if not os.path.exists(value.path):
+                    # File doesn't exist, return None to avoid errors
+                    return None
+
+            return value
+        except Exception:
+            # If any error occurs, return None safely
+            return None
