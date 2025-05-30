@@ -212,6 +212,12 @@ STATICFILES_DIRS = [os.path.join(BASE_DIR, 'static')]
 MEDIA_URL = '/media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
+# Base URL for absolute URL generation
+BASE_URL = os.getenv('BASE_URL', 'http://localhost:8000')
+
+# Ensure media directory exists
+os.makedirs(MEDIA_ROOT, exist_ok=True)
+
 # For production deployment
 if not DEBUG:
     # Check if we're using AWS S3 for storage
