@@ -8,8 +8,9 @@
 2. **✅ Missing djangorestframework-simplejwt** - Added to requirements
 3. **✅ Missing beautifulsoup4** - Added for product description cleaning
 4. **✅ Missing razorpay** - Added for payment processing
-5. **✅ Dependency conflicts** - Resolved with compatible versions
-6. **✅ Returns app integration** - Added to INSTALLED_APPS and URLs
+5. **✅ Missing django-filter** - Added for API filtering functionality
+6. **✅ Dependency conflicts** - Resolved with compatible versions
+7. **✅ Returns app integration** - Added to INSTALLED_APPS and URLs
 
 ### 📦 **Complete Requirements List:**
 
@@ -19,6 +20,7 @@ djangorestframework==3.14.0       # API framework
 djangorestframework-simplejwt==5.2.2  # JWT authentication
 djoser==2.2.0                     # User management
 django-cors-headers==4.0.0        # CORS support
+django-filter==23.2               # API filtering functionality
 psycopg2-binary==2.9.7           # PostgreSQL adapter
 gunicorn==20.1.0                  # Production server
 whitenoise==6.5.0                # Static files
