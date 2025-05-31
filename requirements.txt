@@ -1,44 +1,6 @@
-# Core Django and Python packages
-Django==5.0.6
-djangorestframework==3.15.1
-django-cors-headers==4.3.1
-
-# Authentication and JWT
-djangorestframework-simplejwt==5.3.0
-djoser==2.2.2
-
-# Database
-psycopg2-binary==2.9.9
-dj-database-url==2.1.0
-
-# File storage and media
-Pillow==10.3.0
-whitenoise==6.6.0
-
-# API and HTTP
-requests==2.31.0
-urllib3==2.2.1
-
-# Async and background tasks
-celery==5.3.4
-django-celery-beat==2.5.0
-django-celery-results==2.5.1
-redis==5.0.1
-
-# Environment and configuration
-python-decouple==3.8
-python-dotenv==1.0.0
-
-# Utilities
-pytz==2024.1
-six==1.16.0
-
-# Production server
-gunicorn==21.2.0
-
-# Additional dependencies that might be needed
-certifi==2024.2.2
-charset-normalizer==3.3.2
-idna==3.7
-sqlparse==0.5.0
-asgiref==3.8.1
+# Ultra-minimal requirements for Render deployment
+Django==4.2.13
+djangorestframework==3.14.0
+psycopg2-binary==2.9.7
+gunicorn==20.1.0
+whitenoise==6.5.0

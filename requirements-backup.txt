@@ -1,0 +1,9 @@
+# Alternative minimal requirements if main file fails
+Django==4.2.13
+djangorestframework==3.14.0
+psycopg2-binary==2.9.7
+gunicorn==20.1.0
+whitenoise==6.5.0
+Pillow==10.0.0
+requests==2.31.0
+python-dotenv==1.0.0
