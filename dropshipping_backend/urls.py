@@ -134,7 +134,7 @@ urlpatterns = [
     path('debug/system/', debug_views.debug_system_info, name='debug_system_info'),
 ]
 
-# Serve media files in development
-if settings.DEBUG:
+# Serve media files in development and in production if SERVE_MEDIA_IN_PRODUCTION is set
+if settings.DEBUG or getattr(settings, 'SERVE_MEDIA_IN_PRODUCTION', False):
     urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)
     urlpatterns += static(settings.STATIC_URL, document_root=settings.STATIC_ROOT)
