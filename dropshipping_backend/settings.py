@@ -81,6 +81,7 @@ INSTALLED_APPS = [
     'accounts',
     'products',
     'orders',
+    'returns',
     'contact',
     'printify',
     'razorpay_settings',

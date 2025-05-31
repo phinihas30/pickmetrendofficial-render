@@ -122,6 +122,9 @@ class OrderItemSerializer(serializers.ModelSerializer):
 
 class OrderSerializer(serializers.ModelSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
+    can_return = serializers.SerializerMethodField()
+    has_return_request = serializers.SerializerMethodField()
+    return_request_status = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
@@ -130,11 +133,26 @@ class OrderSerializer(serializers.ModelSerializer):
             'state', 'zipcode', 'country', 'total', 'status',
             'payment_status', 'payment_method', 'payment_id', 'notes', 'tracking_number',
             'razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature',
-            'items', 'created_at', 'updated_at'
+            'items', 'created_at', 'updated_at',
+            'can_return', 'has_return_request', 'return_request_status'
         ]
         read_only_fields = ['id', 'total', 'status', 'payment_status', 'tracking_number',
                             'razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature',
-                            'created_at', 'updated_at']
+                            'created_at', 'updated_at', 'can_return', 'has_return_request', 'return_request_status']
+
+    def get_can_return(self, obj):
+        """Check if order can be returned"""
+        return obj.status == 'delivered'
+
+    def get_has_return_request(self, obj):
+        """Check if order has a return request"""
+        return hasattr(obj, 'return_requests') and obj.return_requests.exists()
+
+    def get_return_request_status(self, obj):
+        """Get return request status if exists"""
+        if hasattr(obj, 'return_requests') and obj.return_requests.exists():
+            return obj.return_requests.first().status
+        return None
 
 
 class OrderCreateSerializer(serializers.ModelSerializer):

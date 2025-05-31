@@ -89,6 +89,7 @@ class APIRootView(APIView):
         return Response({
             "products": "/api/products/",
             "orders": "/api/orders/",
+            "returns": "/api/returns/",
             "auth": "/api/auth/",
             "accounts": "/api/accounts/",
             "printify": "/api/printify/",
@@ -107,6 +108,7 @@ urlpatterns = [
     path('api/auth/', include('djoser.urls.jwt')),
     path('api/products/', include('products.urls')),
     path('api/orders/', include('orders.urls')),
+    path('api/returns/', include('returns.urls')),
     path('api/accounts/', include('accounts.urls')),
     path('api/contact/', include('contact.urls')),
     path('api/printify/', include('printify.urls')),
