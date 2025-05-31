@@ -90,9 +90,20 @@ INSTALLED_APPS = [
     'team_members',
     'customer_communication',
     'service_control',
-    'django_celery_beat',
-    'django_celery_results',
 ]
+
+# Add optional apps if available
+try:
+    import django_celery_beat
+    INSTALLED_APPS.append('django_celery_beat')
+except ImportError:
+    pass
+
+try:
+    import django_celery_results
+    INSTALLED_APPS.append('django_celery_results')
+except ImportError:
+    pass
 
 MIDDLEWARE = [
     'django.middleware.security.SecurityMiddleware',
