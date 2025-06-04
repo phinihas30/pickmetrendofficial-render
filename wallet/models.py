@@ -250,7 +250,20 @@ from django.dispatch import receiver
 def create_user_wallet(sender, instance, created, **kwargs):
     if created:
         # Create wallet and give signup bonus
-        Wallet.give_signup_bonus(instance)
+        try:
+            Wallet.give_signup_bonus(instance)
+            print(f"✅ Created wallet and gave 100 token signup bonus to {instance.username}")
+        except Exception as e:
+            print(f"❌ Error creating wallet for {instance.username}: {e}")
+            # Create wallet manually if signup bonus fails
+            wallet, wallet_created = Wallet.objects.get_or_create(user=instance)
+            if wallet_created:
+                wallet.add_tokens(
+                    amount=100,
+                    transaction_type='signup_bonus',
+                    description="Welcome bonus for new user"
+                )
+                print(f"✅ Manually created wallet and gave 100 tokens to {instance.username}")
 
 @receiver(post_save, sender=User)
 def save_user_wallet(sender, instance, **kwargs):
