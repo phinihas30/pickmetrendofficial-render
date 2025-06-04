@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>We'd Love Your Feedback</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            margin: 0;
+            padding: 0;
+        }
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            text-align: center;
+            padding: 20px 0;
+            border-bottom: 1px solid #eee;
+        }
+        .logo {
+            max-width: 150px;
+            height: auto;
+        }
+        .content {
+            padding: 20px 0;
+        }
+        .footer {
+            text-align: center;
+            padding: 20px 0;
+            font-size: 12px;
+            color: #777;
+            border-top: 1px solid #eee;
+        }
+        .button {
+            display: inline-block;
+            background-color: #4f46e5;
+            color: white;
+            padding: 10px 20px;
+            text-decoration: none;
+            border-radius: 5px;
+            margin: 20px 0;
+        }
+        .stars {
+            font-size: 24px;
+            color: #fbbf24;
+            letter-spacing: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <img src="{{ site_url }}/static/images/logo.png" alt="PickMeTrend Logo" class="logo">
+            <h1>How Was Your Experience?</h1>
+        </div>
+        
+        <div class="content">
+            <p>Dear {{ customer_name }},</p>
+            
+            <p>Thank you for your recent purchase from PickMeTrend! We hope you're enjoying your new items.</p>
+            
+            <p>We'd love to hear your feedback about your experience. Your input helps us improve our products and services for you and future customers.</p>
+            
+            <div style="text-align: center; margin: 30px 0;">
+                <div class="stars">★★★★★</div>
+                <p>How would you rate your experience?</p>
+                <a href="{{ feedback_url }}" class="button">Share Your Feedback</a>
+            </div>
+            
+            <p>It will only take a minute of your time, and your feedback is invaluable to us.</p>
+            
+            <p>Thank you for choosing PickMeTrend!</p>
+            
+            <p>Best regards,<br>The PickMeTrend Team</p>
+        </div>
+        
+        <div class="footer">
+            <p>&copy; 2025 PickMeTrend. All rights reserved.</p>
+            <p>This email was sent to {{ customer_email }}.</p>
+            <p>
+                <a href="{{ site_url }}/privacy">Privacy Policy</a> |
+                <a href="{{ site_url }}/terms">Terms of Service</a>
+            </p>
+        </div>
+    </div>
+</body>
+</html>
