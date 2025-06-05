@@ -466,11 +466,13 @@ def get_redis_connection():
 
     # Parse Redis URL
     if 'upstash.io' in REDIS_URL:
-        # Upstash Redis requires TLS
+        # Upstash Redis requires TLS - use connection_kwargs for SSL settings
         return redis.Redis.from_url(
             REDIS_URL,
+            decode_responses=True,
             ssl_cert_reqs=None,  # Don't verify SSL certificates
-            decode_responses=True
+            ssl_check_hostname=False,
+            ssl_ca_certs=None
         )
     else:
         # Local or other Redis
@@ -480,10 +482,15 @@ def get_redis_connection():
 REDIS_AVAILABLE = False
 if not DEBUG:  # Only try Redis in production
     try:
-        r = get_redis_connection()
-        r.ping()
-        REDIS_AVAILABLE = True
-        print("✅ Redis connection successful (Upstash)")
+        # Validate Redis URL format first
+        if REDIS_URL and ('redis://' in REDIS_URL or 'rediss://' in REDIS_URL):
+            r = get_redis_connection()
+            r.ping()
+            REDIS_AVAILABLE = True
+            print("✅ Redis connection successful (Upstash)")
+        else:
+            print(f"❌ Invalid Redis URL format: {REDIS_URL}")
+            print("Using dummy Celery")
     except Exception as e:
         print(f"❌ Redis connection failed: {e}")
         print("Using dummy Celery")
