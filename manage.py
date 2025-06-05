@@ -6,6 +6,13 @@ import sys
 
 def main():
     """Run administrative tasks."""
+    # Change to backend directory to find Django apps
+    backend_dir = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'backend')
+    if os.path.exists(backend_dir):
+        os.chdir(backend_dir)
+        # Add backend directory to Python path
+        sys.path.insert(0, backend_dir)
+
     os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'dropshipping_backend.settings')
     try:
         from django.core.management import execute_from_command_line
