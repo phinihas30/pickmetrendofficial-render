@@ -1,0 +1,9 @@
+{
+  "dependencies": {
+    "react-confetti": "^6.4.0",
+    "react-transition-group": "^4.4.5"
+  },
+  "devDependencies": {
+    "@types/react-transition-group": "^4.4.12"
+  }
+}
