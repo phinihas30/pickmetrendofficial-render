@@ -25,11 +25,13 @@ else
     exit 1
 fi
 
-echo "📦 Upgrading pip..."
-pip install --upgrade pip
+echo "📦 Upgrading pip with certificate fix..."
+python -m pip install --upgrade pip --no-cache-dir --disable-pip-version-check || \
+pip install --upgrade pip --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir
 
-echo "📦 Installing requirements..."
-pip install -r requirements.txt
+echo "📦 Installing requirements with certificate fix..."
+python -m pip install -r requirements.txt --no-cache-dir --disable-pip-version-check || \
+pip install -r requirements.txt --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir
 
 echo "🗂️ Collecting static files..."
 python manage.py collectstatic --noinput
