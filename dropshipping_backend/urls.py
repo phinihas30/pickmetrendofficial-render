@@ -104,12 +104,18 @@ urlpatterns = [
     # API endpoints
     path('api/', APIRootView.as_view(), name='api-root'),
     path('admin/', admin.site.urls),
-    path('api/auth/', include('djoser.urls')),
-    path('api/auth/', include('djoser.urls.jwt')),
+
+    # Custom authentication endpoints (MUST come before Djoser)
+    path('api/auth/', include('accounts.urls')),
+
+    # Djoser endpoints (for additional auth features)
+    path('api/auth/djoser/', include('djoser.urls')),
+    path('api/auth/djoser/', include('djoser.urls.jwt')),
+
+    # Other API endpoints
     path('api/products/', include('products.urls')),
     path('api/orders/', include('orders.urls')),
     path('api/returns/', include('returns.urls')),
-    path('api/accounts/', include('accounts.urls')),
     path('api/contact/', include('contact.urls')),
     path('api/printify/', include('printify.urls')),
     path('api/order_tracking/', include(('order_tracking.urls', 'order_tracking'), namespace='order-tracking-api')),
