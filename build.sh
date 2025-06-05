@@ -31,13 +31,19 @@ export PYTHONHTTPSVERIFY=0
 export SSL_VERIFY=false
 export CURL_CA_BUNDLE=""
 export REQUESTS_CA_BUNDLE=""
+export PIP_DISABLE_PIP_VERSION_CHECK=1
 
-echo "📦 Installing requirements WITHOUT upgrading pip (to avoid certificate corruption)..."
-# Don't upgrade pip - use existing version to avoid certificate issues
-# Try multiple methods for requirements installation
-pip install -r requirements.txt --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir || \
-python -m pip install -r requirements.txt --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir || \
-python -c "import ssl; ssl._create_default_https_context = ssl._create_unverified_context" && pip install -r requirements.txt --no-cache-dir
+echo "📦 Installing requirements with certificate bypass and NO pip upgrade..."
+# Use --no-deps first to avoid pip auto-upgrade, then install with deps
+# Install packages with explicit certificate bypass
+pip install --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir --disable-pip-version-check -r requirements.txt || \
+python -c "
+import subprocess
+import sys
+import ssl
+ssl._create_default_https_context = ssl._create_unverified_context
+subprocess.check_call([sys.executable, '-m', 'pip', 'install', '-r', 'requirements.txt', '--no-cache-dir', '--disable-pip-version-check'])
+"
 
 echo "🗂️ Collecting static files..."
 python manage.py collectstatic --noinput
