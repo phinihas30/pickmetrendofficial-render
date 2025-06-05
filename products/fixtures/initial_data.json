@@ -1,0 +1,318 @@
+[
+  {
+    "model": "products.category",
+    "pk": 1,
+    "fields": {
+      "name": "Electronics",
+      "slug": "electronics",
+      "description": "Electronic gadgets and devices",
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.category",
+    "pk": 2,
+    "fields": {
+      "name": "Home & Kitchen",
+      "slug": "home-kitchen",
+      "description": "Home and kitchen appliances and decor",
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.category",
+    "pk": 3,
+    "fields": {
+      "name": "Fashion",
+      "slug": "fashion",
+      "description": "Clothing, shoes, and accessories",
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "a1b2c3d4-e5f6-7890-a1b2-c3d4e5f67890",
+    "fields": {
+      "name": "Wireless Bluetooth Earbuds",
+      "slug": "wireless-bluetooth-earbuds",
+      "description": "High-quality wireless Bluetooth earbuds with noise cancellation, touch controls, and long battery life. Perfect for music, calls, and workouts.",
+      "price": "49.99",
+      "compare_price": "79.99",
+      "stock": 100,
+      "category": 1,
+      "is_featured": true,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 1,
+    "fields": {
+      "product": "a1b2c3d4-e5f6-7890-a1b2-c3d4e5f67890",
+      "image": "https://images.unsplash.com/photo-1590658007637-470a4762237c?q=80&w=600",
+      "alt_text": "Wireless Bluetooth Earbuds",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "b2c3d4e5-f6a7-8901-b2c3-d4e5f6a78901",
+    "fields": {
+      "name": "Smart Watch",
+      "slug": "smart-watch",
+      "description": "Advanced smartwatch with health monitoring, notifications, GPS, and fitness tracking. Compatible with iOS and Android.",
+      "price": "89.99",
+      "compare_price": "129.99",
+      "stock": 50,
+      "category": 1,
+      "is_featured": true,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 2,
+    "fields": {
+      "product": "b2c3d4e5-f6a7-8901-b2c3-d4e5f6a78901",
+      "image": "https://images.unsplash.com/photo-1579586337278-3befd40fd17a?q=80&w=600",
+      "alt_text": "Smart Watch",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "c3d4e5f6-a7b8-9012-c3d4-e5f6a7b89012",
+    "fields": {
+      "name": "Portable Blender",
+      "slug": "portable-blender",
+      "description": "USB rechargeable portable blender for smoothies, shakes, and juices on the go. Perfect for travel, gym, or office.",
+      "price": "29.99",
+      "compare_price": "49.99",
+      "stock": 75,
+      "category": 2,
+      "is_featured": false,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 3,
+    "fields": {
+      "product": "c3d4e5f6-a7b8-9012-c3d4-e5f6a7b89012",
+      "image": "https://images.unsplash.com/photo-1576613272177-e4b5cc2fb899?q=80&w=600",
+      "alt_text": "Portable Blender",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "d4e5f6a7-b8c9-0123-d4e5-f6a7b8c90123",
+    "fields": {
+      "name": "LED Desk Lamp",
+      "slug": "led-desk-lamp",
+      "description": "Adjustable LED desk lamp with 5 brightness levels, 3 color modes, and USB charging port. Energy-efficient and eye-friendly.",
+      "price": "24.99",
+      "compare_price": "39.99",
+      "stock": 120,
+      "category": 2,
+      "is_featured": false,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 4,
+    "fields": {
+      "product": "d4e5f6a7-b8c9-0123-d4e5-f6a7b8c90123",
+      "image": "https://images.unsplash.com/photo-1534353436294-0dbd4bdac845?q=80&w=600",
+      "alt_text": "LED Desk Lamp",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "e5f6a7b8-c9d0-1234-e5f6-a7b8c9d01234",
+    "fields": {
+      "name": "Backpack with USB Charging Port",
+      "slug": "backpack-usb-charging",
+      "description": "Water-resistant laptop backpack with USB charging port, anti-theft pocket, and multiple compartments. Perfect for travel, school, and work.",
+      "price": "39.99",
+      "compare_price": "59.99",
+      "stock": 60,
+      "category": 3,
+      "is_featured": true,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 5,
+    "fields": {
+      "product": "e5f6a7b8-c9d0-1234-e5f6-a7b8c9d01234",
+      "image": "https://images.unsplash.com/photo-1581605405669-fcdf81165afa?q=80&w=600",
+      "alt_text": "Backpack with USB Charging Port",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "f6a7b8c9-d0e1-2345-f6a7-b8c9d0e12345",
+    "fields": {
+      "name": "Digital Alarm Clock with Wireless Charging",
+      "slug": "digital-alarm-clock-wireless-charging",
+      "description": "Modern digital alarm clock with wireless charging pad, LED display, dual alarms, and multiple brightness settings.",
+      "price": "34.99",
+      "compare_price": "54.99",
+      "stock": 80,
+      "category": 1,
+      "is_featured": false,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 6,
+    "fields": {
+      "product": "f6a7b8c9-d0e1-2345-f6a7-b8c9d0e12345",
+      "image": "https://images.unsplash.com/photo-1590634332991-a83c4373ef7c?q=80&w=600",
+      "alt_text": "Digital Alarm Clock with Wireless Charging",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "a7b8c9d0-e1f2-3456-a7b8-c9d0e1f23456",
+    "fields": {
+      "name": "Wireless Phone Charger Stand",
+      "slug": "wireless-phone-charger-stand",
+      "description": "Fast wireless charger stand compatible with iPhone and Android devices. Supports horizontal and vertical viewing while charging.",
+      "price": "19.99",
+      "compare_price": "29.99",
+      "stock": 90,
+      "category": 1,
+      "is_featured": true,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 7,
+    "fields": {
+      "product": "a7b8c9d0-e1f2-3456-a7b8-c9d0e1f23456",
+      "image": "https://images.unsplash.com/photo-1602526429747-ac387a91d43b?q=80&w=600",
+      "alt_text": "Wireless Phone Charger Stand",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "b8c9d0e1-f2a3-4567-b8c9-d0e1f2a34567",
+    "fields": {
+      "name": "Mini Drone with Camera",
+      "slug": "mini-drone-camera",
+      "description": "Compact foldable drone with HD camera, altitude hold, headless mode, and one-key return. Perfect for beginners and photography enthusiasts.",
+      "price": "79.99",
+      "compare_price": "119.99",
+      "stock": 40,
+      "category": 1,
+      "is_featured": false,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 8,
+    "fields": {
+      "product": "b8c9d0e1-f2a3-4567-b8c9-d0e1f2a34567",
+      "image": "https://images.unsplash.com/photo-1473968512647-3e447244af8f?q=80&w=600",
+      "alt_text": "Mini Drone with Camera",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "c9d0e1f2-a3b4-5678-c9d0-e1f2a3b45678",
+    "fields": {
+      "name": "Bamboo Cutting Board Set",
+      "slug": "bamboo-cutting-board-set",
+      "description": "Set of 3 bamboo cutting boards in different sizes with juice grooves and handles. Eco-friendly, durable, and easy to clean.",
+      "price": "29.99",
+      "compare_price": "44.99",
+      "stock": 65,
+      "category": 2,
+      "is_featured": false,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 9,
+    "fields": {
+      "product": "c9d0e1f2-a3b4-5678-c9d0-e1f2a3b45678",
+      "image": "https://images.unsplash.com/photo-1575379573806-91da7514cf53?q=80&w=600",
+      "alt_text": "Bamboo Cutting Board Set",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.product",
+    "pk": "d0e1f2a3-b4c5-6789-d0e1-f2a3b4c56789",
+    "fields": {
+      "name": "Minimalist Wallet",
+      "slug": "minimalist-wallet",
+      "description": "Slim RFID blocking wallet with space for cards and cash. Made from premium leather with minimalist design.",
+      "price": "19.99",
+      "compare_price": "34.99",
+      "stock": 110,
+      "category": 3,
+      "is_featured": true,
+      "is_active": true,
+      "created_at": "2023-01-01T00:00:00Z",
+      "updated_at": "2023-01-01T00:00:00Z"
+    }
+  },
+  {
+    "model": "products.productimage",
+    "pk": 10,
+    "fields": {
+      "product": "d0e1f2a3-b4c5-6789-d0e1-f2a3b4c56789",
+      "image": "https://images.unsplash.com/photo-1627123424574-724758594e93?q=80&w=600",
+      "alt_text": "Minimalist Wallet",
+      "is_primary": true,
+      "created_at": "2023-01-01T00:00:00Z"
+    }
+  }
+] 
