@@ -25,13 +25,22 @@ else
     exit 1
 fi
 
+echo "📦 Fixing pip certificate issues..."
+# Multiple approaches to fix certificate issues
+export PYTHONHTTPSVERIFY=0
+export SSL_VERIFY=false
+
 echo "📦 Upgrading pip with certificate fix..."
-python -m pip install --upgrade pip --no-cache-dir --disable-pip-version-check || \
-pip install --upgrade pip --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir
+# Try multiple methods
+python -m pip install --upgrade pip --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir || \
+python -c "import ssl; ssl._create_default_https_context = ssl._create_unverified_context" && pip install --upgrade pip --no-cache-dir || \
+pip install --upgrade pip --no-cache-dir --disable-pip-version-check
 
 echo "📦 Installing requirements with certificate fix..."
-python -m pip install -r requirements.txt --no-cache-dir --disable-pip-version-check || \
-pip install -r requirements.txt --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir
+# Try multiple methods for requirements
+python -m pip install -r requirements.txt --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir || \
+python -c "import ssl; ssl._create_default_https_context = ssl._create_unverified_context" && pip install -r requirements.txt --no-cache-dir || \
+pip install -r requirements.txt --no-cache-dir --disable-pip-version-check
 
 echo "🗂️ Collecting static files..."
 python manage.py collectstatic --noinput
