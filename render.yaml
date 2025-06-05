@@ -7,7 +7,7 @@ services:
   - type: web
     name: pickmetrend-web
     env: python
-    buildCommand: export PYTHONHTTPSVERIFY=0 && export PIP_DISABLE_PIP_VERSION_CHECK=1 && pip install -r requirements.txt --trusted-host pypi.org --trusted-host pypi.python.org --trusted-host files.pythonhosted.org --no-cache-dir --disable-pip-version-check && python manage.py collectstatic --noinput
+    buildCommand: chmod +x install_packages.sh && ./install_packages.sh && python manage.py collectstatic --noinput
     startCommand: python manage.py migrate && python manage.py setup_games && gunicorn wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
     envVars:
       - key: PYTHON_VERSION
