@@ -164,9 +164,9 @@ class TokenEconomyMixin:
         if game_result == 'loss':
             return handle_game_loss(user.id, game_id)
         elif game_result == 'win':
-            # Add tokens for win (existing logic)
+            # Add tokens for win: +5 tokens (new standardized rule)
             wallet.add_tokens(
-                amount=5,  # 5 tokens per win as per requirements
+                amount=5,
                 transaction_type='game_win',
                 description=f"Game win reward"
             )
@@ -176,10 +176,27 @@ class TokenEconomyMixin:
                 'new_balance': wallet.balance
             }
         elif game_result == 'draw':
-            # No token change for draw
+            # Add tokens for draw: +2 tokens (new standardized rule)
+            wallet.add_tokens(
+                amount=2,
+                transaction_type='game_draw',
+                description=f"Game draw reward"
+            )
             return {
                 'success': True,
-                'tokens_earned': 0,
+                'tokens_earned': 2,
+                'new_balance': wallet.balance
+            }
+        elif game_result == 'participate':
+            # Add tokens for participation: +2 tokens (new standardized rule)
+            wallet.add_tokens(
+                amount=2,
+                transaction_type='game_participation',
+                description=f"Game participation reward"
+            )
+            return {
+                'success': True,
+                'tokens_earned': 2,
                 'new_balance': wallet.balance
             }
         

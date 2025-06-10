@@ -100,13 +100,13 @@ class Wallet(models.Model):
 
     @classmethod
     def give_signup_bonus(cls, user):
-        """Give 100 tokens signup bonus to new user"""
+        """Give 200 tokens signup bonus to new user (increased from 100)"""
         wallet, created = cls.objects.get_or_create(user=user)
         if created or wallet.transactions.filter(transaction_type='signup_bonus').count() == 0:
             wallet.add_tokens(
-                amount=100,
+                amount=200,
                 transaction_type='signup_bonus',
-                description="Welcome bonus for new user"
+                description="Welcome bonus for new user (200 tokens)"
             )
             return True
         return False
@@ -252,18 +252,18 @@ def create_user_wallet(sender, instance, created, **kwargs):
         # Create wallet and give signup bonus
         try:
             Wallet.give_signup_bonus(instance)
-            print(f"✅ Created wallet and gave 100 token signup bonus to {instance.username}")
+            print(f"✅ Created wallet and gave 200 token signup bonus to {instance.username}")
         except Exception as e:
             print(f"❌ Error creating wallet for {instance.username}: {e}")
             # Create wallet manually if signup bonus fails
             wallet, wallet_created = Wallet.objects.get_or_create(user=instance)
             if wallet_created:
                 wallet.add_tokens(
-                    amount=100,
+                    amount=200,
                     transaction_type='signup_bonus',
-                    description="Welcome bonus for new user"
+                    description="Welcome bonus for new user (200 tokens)"
                 )
-                print(f"✅ Manually created wallet and gave 100 tokens to {instance.username}")
+                print(f"✅ Manually created wallet and gave 200 tokens to {instance.username}")
 
 @receiver(post_save, sender=User)
 def save_user_wallet(sender, instance, **kwargs):

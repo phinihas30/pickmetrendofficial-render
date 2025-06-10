@@ -591,12 +591,14 @@ else:
 
 DEFAULT_FROM_EMAIL = 'PickMeTrend <support@pickmetrend.com>'  # This format works with SendGrid
 
-# Gaming system settings
+# Gaming system settings - STANDARDIZED TOKEN RULES
 GAMING_SETTINGS = {
     'AI_BOT_DIFFICULTY': 'hard',  # Options: 'easy', 'medium', 'hard'
-    'TOKEN_REWARD_WIN': 100,
-    'TOKEN_REWARD_DRAW': 50,
-    'TOKEN_REWARD_PARTICIPATION': 10,
+    'TOKEN_REWARD_WIN': 5,        # Win: +5 tokens (standardized)
+    'TOKEN_REWARD_DRAW': 2,       # Draw: +2 tokens (standardized)
+    'TOKEN_REWARD_PARTICIPATION': 2,  # Participate: +2 tokens (standardized)
+    'TOKEN_PENALTY_LOSS': 1,      # Loss: -1 token (standardized)
+    'SIGNUP_BONUS': 200,          # Signup bonus: 200 tokens (increased)
     'MATCHMAKING_TIMEOUT_SECONDS': 60,
 }
 
