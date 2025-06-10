@@ -24,6 +24,8 @@ class AIBot:
             return self._rock_paper_scissors_move(game_state)
         elif game_type == 'number_guessing':
             return self._number_guessing_move(game_state)
+        elif game_type == 'tic_tac_toe':
+            return self._tic_tac_toe_move(game_state)
         elif game_type == 'color_match':
             return self._color_match_move(game_state)
         elif game_type == 'memory_card':
@@ -178,6 +180,140 @@ class AIBot:
                     return guess
             
             return random.randint(30, 70)
+
+    def _tic_tac_toe_move(self, game_state: Dict[str, Any]) -> tuple:
+        """
+        AI strategy for Tic Tac Toe
+        """
+        board = game_state.get('board', [['', '', ''], ['', '', ''], ['', '', '']])
+        ai_symbol = game_state.get('player2_symbol', 'O')
+        player_symbol = game_state.get('player1_symbol', 'X')
+
+        # Find available moves
+        available_moves = []
+        for i in range(3):
+            for j in range(3):
+                if board[i][j] == '':
+                    available_moves.append((i, j))
+
+        if not available_moves:
+            return (0, 0)  # No valid moves
+
+        if self.difficulty == 'easy':
+            # Easy: Random move
+            return random.choice(available_moves)
+
+        elif self.difficulty == 'medium':
+            # Medium: Block player wins, try to win
+
+            # Check if AI can win
+            for move in available_moves:
+                test_board = [row[:] for row in board]
+                test_board[move[0]][move[1]] = ai_symbol
+                if self._check_tic_tac_toe_winner(test_board) == ai_symbol:
+                    return move
+
+            # Check if need to block player
+            for move in available_moves:
+                test_board = [row[:] for row in board]
+                test_board[move[0]][move[1]] = player_symbol
+                if self._check_tic_tac_toe_winner(test_board) == player_symbol:
+                    return move
+
+            # Take center if available
+            if (1, 1) in available_moves:
+                return (1, 1)
+
+            # Take corners
+            corners = [(0, 0), (0, 2), (2, 0), (2, 2)]
+            corner_moves = [m for m in available_moves if m in corners]
+            if corner_moves:
+                return random.choice(corner_moves)
+
+            return random.choice(available_moves)
+
+        elif self.difficulty == 'hard':
+            # Hard: Minimax algorithm (simplified)
+            best_move = self._minimax_tic_tac_toe(board, ai_symbol, player_symbol, True, 0)[1]
+            return best_move if best_move else random.choice(available_moves)
+
+        return random.choice(available_moves)
+
+    def _check_tic_tac_toe_winner(self, board):
+        """Check if there's a winner in tic tac toe"""
+        # Check rows
+        for i in range(3):
+            if board[i][0] == board[i][1] == board[i][2] != '':
+                return board[i][0]
+
+        # Check columns
+        for j in range(3):
+            if board[0][j] == board[1][j] == board[2][j] != '':
+                return board[0][j]
+
+        # Check diagonals
+        if board[0][0] == board[1][1] == board[2][2] != '':
+            return board[0][0]
+
+        if board[0][2] == board[1][1] == board[2][0] != '':
+            return board[0][2]
+
+        return None
+
+    def _minimax_tic_tac_toe(self, board, ai_symbol, player_symbol, is_maximizing, depth):
+        """Minimax algorithm for tic tac toe"""
+        winner = self._check_tic_tac_toe_winner(board)
+
+        if winner == ai_symbol:
+            return 10 - depth, None
+        elif winner == player_symbol:
+            return depth - 10, None
+        elif self._is_tic_tac_toe_full(board):
+            return 0, None
+
+        if depth > 6:  # Limit depth for performance
+            return 0, None
+
+        if is_maximizing:
+            best_score = float('-inf')
+            best_move = None
+
+            for i in range(3):
+                for j in range(3):
+                    if board[i][j] == '':
+                        board[i][j] = ai_symbol
+                        score, _ = self._minimax_tic_tac_toe(board, ai_symbol, player_symbol, False, depth + 1)
+                        board[i][j] = ''
+
+                        if score > best_score:
+                            best_score = score
+                            best_move = (i, j)
+
+            return best_score, best_move
+        else:
+            best_score = float('inf')
+            best_move = None
+
+            for i in range(3):
+                for j in range(3):
+                    if board[i][j] == '':
+                        board[i][j] = player_symbol
+                        score, _ = self._minimax_tic_tac_toe(board, ai_symbol, player_symbol, True, depth + 1)
+                        board[i][j] = ''
+
+                        if score < best_score:
+                            best_score = score
+                            best_move = (i, j)
+
+            return best_score, best_move
+
+    def _is_tic_tac_toe_full(self, board):
+        """Check if tic tac toe board is full"""
+        for row in board:
+            for cell in row:
+                if cell == '':
+                    return False
+        return True
 
     def _color_match_move(self, game_state: Dict[str, Any]) -> str:
         """

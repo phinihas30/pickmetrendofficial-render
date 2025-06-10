@@ -302,6 +302,118 @@ class ColorMatchGame:
             return 'draw'
 
 
+class TicTacToeGame:
+    """
+    Tic Tac Toe Game - Classic 3x3 grid strategy game
+    """
+
+    @staticmethod
+    def get_initial_state() -> Dict[str, Any]:
+        """Initialize a new tic tac toe game"""
+        return {
+            'board': [['', '', ''], ['', '', ''], ['', '', '']],
+            'current_player': 'player1',
+            'player1_symbol': 'X',
+            'player2_symbol': 'O',
+            'status': 'in_progress',
+            'winner': None,
+            'winning_line': None
+        }
+
+    @staticmethod
+    def is_valid_move(move: tuple, game_state: Dict[str, Any]) -> bool:
+        """Check if the move is valid (row, col)"""
+        if not isinstance(move, (tuple, list)) or len(move) != 2:
+            return False
+
+        row, col = move
+        if not (0 <= row <= 2 and 0 <= col <= 2):
+            return False
+
+        return game_state['board'][row][col] == ''
+
+    @staticmethod
+    def process_move(game_state: Dict[str, Any], player: str, move: tuple) -> Dict[str, Any]:
+        """Process a player's move"""
+        if not TicTacToeGame.is_valid_move(move, game_state):
+            raise ValueError(f"Invalid move: {move}")
+
+        game_state = game_state.copy()
+        game_state['board'] = [row[:] for row in game_state['board']]  # Deep copy board
+
+        row, col = move
+        symbol = game_state['player1_symbol'] if player == 'player1' else game_state['player2_symbol']
+
+        # Place the symbol
+        game_state['board'][row][col] = symbol
+
+        # Check for winner
+        winner, winning_line = TicTacToeGame._check_winner(game_state['board'])
+
+        if winner:
+            game_state['status'] = 'completed'
+            game_state['winner'] = 'player1' if winner == game_state['player1_symbol'] else 'player2'
+            game_state['winning_line'] = winning_line
+        elif TicTacToeGame._is_board_full(game_state['board']):
+            game_state['status'] = 'completed'
+            game_state['winner'] = 'draw'
+        else:
+            # Switch players
+            game_state['current_player'] = 'player2' if player == 'player1' else 'player1'
+
+        return game_state
+
+    @staticmethod
+    def _check_winner(board) -> tuple:
+        """Check if there's a winner and return (winner_symbol, winning_line)"""
+        # Check rows
+        for i in range(3):
+            if board[i][0] == board[i][1] == board[i][2] != '':
+                return board[i][0], f'row_{i}'
+
+        # Check columns
+        for j in range(3):
+            if board[0][j] == board[1][j] == board[2][j] != '':
+                return board[0][j], f'col_{j}'
+
+        # Check diagonals
+        if board[0][0] == board[1][1] == board[2][2] != '':
+            return board[0][0], 'diag_main'
+
+        if board[0][2] == board[1][1] == board[2][0] != '':
+            return board[0][2], 'diag_anti'
+
+        return None, None
+
+    @staticmethod
+    def _is_board_full(board) -> bool:
+        """Check if the board is full"""
+        for row in board:
+            for cell in row:
+                if cell == '':
+                    return False
+        return True
+
+    @staticmethod
+    def is_game_over(game_state: Dict[str, Any]) -> bool:
+        """Check if the game is over"""
+        return game_state.get('status') == 'completed'
+
+    @staticmethod
+    def get_game_result(game_state: Dict[str, Any]) -> str:
+        """Determine the winner"""
+        if not TicTacToeGame.is_game_over(game_state):
+            return 'ongoing'
+
+        winner = game_state.get('winner')
+        if winner == 'player1':
+            return 'player1_win'
+        elif winner == 'player2':
+            return 'player2_win'
+        else:
+            return 'draw'
+
+
 class MemoryCardGame:
     """
     Memory Card Match Game - Players find matching pairs
@@ -413,6 +525,7 @@ class GameEngine:
     GAME_CLASSES = {
         'rock_paper_scissors': RockPaperScissorsGame,
         'number_guessing': NumberGuessingGame,
+        'tic_tac_toe': TicTacToeGame,
         'color_match': ColorMatchGame,
         'memory_card': MemoryCardGame,
     }
