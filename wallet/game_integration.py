@@ -207,26 +207,105 @@ class TokenEconomyMixin:
 
 
 # API endpoint helpers
+def process_game_transaction(user_id, game_type, game_result, difficulty='medium', game_id=None):
+    """
+    Process game transaction with standardized token rewards
+
+    Args:
+        user_id: ID of the user
+        game_type: Type of game (e.g., 'color_match', 'memory_card')
+        game_result: 'win', 'loss', 'draw'
+        difficulty: Game difficulty level
+        game_id: Optional game ID for reference
+
+    Returns:
+        dict: Transaction result
+    """
+    try:
+        user = User.objects.get(id=user_id)
+        wallet = user.wallet
+
+        # Standardized token rewards
+        if game_result == 'win':
+            tokens_earned = 5
+            transaction_type = 'game_win'
+            description = f"Won {game_type.replace('_', ' ').title()} game"
+        elif game_result == 'draw':
+            tokens_earned = 2
+            transaction_type = 'game_draw'
+            description = f"Draw in {game_type.replace('_', ' ').title()} game"
+        elif game_result == 'loss':
+            tokens_earned = -1
+            transaction_type = 'game_loss'
+            description = f"Lost {game_type.replace('_', ' ').title()} game"
+        else:
+            return {
+                'success': False,
+                'message': 'Invalid game result'
+            }
+
+        # Process the transaction
+        if tokens_earned > 0:
+            wallet.add_tokens(
+                amount=tokens_earned,
+                transaction_type=transaction_type,
+                description=description
+            )
+        else:
+            # For losses, deduct 1 token
+            if wallet.balance > 0:
+                wallet.deduct_game_loss_penalty(
+                    game_id=game_id,
+                    description=description
+                )
+            else:
+                return {
+                    'success': False,
+                    'message': 'Insufficient tokens for loss penalty'
+                }
+
+        return {
+            'success': True,
+            'tokens_earned': tokens_earned,
+            'new_balance': wallet.balance,
+            'balance_in_inr': float(wallet.balance_in_inr),
+            'transaction_type': transaction_type,
+            'description': description,
+            'can_play_more': wallet.can_play_games()
+        }
+
+    except User.DoesNotExist:
+        return {
+            'success': False,
+            'message': 'User not found'
+        }
+    except Exception as e:
+        return {
+            'success': False,
+            'message': str(e)
+        }
+
+
 def validate_checkout_token_usage(user, tokens_to_use):
     """
     Validate if user can use tokens during checkout
-    
+
     Args:
         user: User object
         tokens_to_use: Number of tokens user wants to use
-    
+
     Returns:
         tuple: (is_valid, error_message)
     """
     if not hasattr(user, 'wallet'):
         return False, "User wallet not found"
-    
+
     wallet = user.wallet
-    
+
     if not wallet.can_use_token_discounts():
         return False, "You cannot use token discounts with zero balance"
-    
+
     if tokens_to_use > wallet.balance:
         return False, f"Insufficient tokens. You have {wallet.balance} tokens."
-    
+
     return True, "Token usage is valid"
