@@ -168,9 +168,22 @@ def create_ai_battle(request):
             'message': 'AI battle created successfully'
         }, status=status.HTTP_201_CREATED)
 
-    except Exception as e:
+    except ValueError as e:
+        # Handle specific game type not found error
         return Response({
-            'error': str(e)
+            'error': f'Game type error: {str(e)}',
+            'game_type_requested': game_type
+        }, status=status.HTTP_400_BAD_REQUEST)
+    except Exception as e:
+        # Handle any other errors
+        import traceback
+        error_details = traceback.format_exc()
+        print(f"AI Battle Creation Error: {error_details}")
+
+        return Response({
+            'error': f'Failed to create AI battle: {str(e)}',
+            'game_type_requested': game_type,
+            'error_type': type(e).__name__
         }, status=status.HTTP_400_BAD_REQUEST)
 
 
