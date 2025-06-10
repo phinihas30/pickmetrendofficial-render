@@ -131,6 +131,26 @@ def fix_game_types():
                 'win_condition': '3_in_a_row',
                 'ai_difficulty': 'hard'
             }
+        },
+        {
+            'name': 'color_match',
+            'display_name': 'Color Match',
+            'description': 'Remember and repeat color sequences. Test your memory skills!',
+            'rules': {
+                'max_rounds': 5,
+                'colors': ['red', 'blue', 'green', 'yellow', 'purple', 'orange'],
+                'sequence_grows': True
+            }
+        },
+        {
+            'name': 'memory_card',
+            'display_name': 'Memory Card Match',
+            'description': 'Find matching pairs of cards. Challenge your memory!',
+            'rules': {
+                'card_pairs': 8,
+                'total_cards': 16,
+                'card_types': ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼']
+            }
         }
     ]
     

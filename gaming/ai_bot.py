@@ -24,6 +24,10 @@ class AIBot:
             return self._rock_paper_scissors_move(game_state)
         elif game_type == 'number_guessing':
             return self._number_guessing_move(game_state)
+        elif game_type == 'color_match':
+            return self._color_match_move(game_state)
+        elif game_type == 'memory_card':
+            return self._memory_card_move(game_state)
         else:
             raise ValueError(f"Unknown game type: {game_type}")
     
@@ -174,6 +178,91 @@ class AIBot:
                     return guess
             
             return random.randint(30, 70)
+
+    def _color_match_move(self, game_state: Dict[str, Any]) -> str:
+        """
+        AI strategy for Color Match
+        """
+        colors = game_state.get('colors', ['red', 'blue', 'green', 'yellow', 'purple', 'orange'])
+        sequence = game_state.get('sequence', [])
+
+        if self.difficulty == 'easy':
+            # Easy: Random color choice (often wrong)
+            return random.choice(colors)
+
+        elif self.difficulty == 'medium':
+            # Medium: Sometimes remembers the sequence correctly
+            if sequence and random.random() < 0.7:  # 70% chance to be correct
+                ai_sequence = game_state.get('player2_sequence', [])
+                if len(ai_sequence) < len(sequence):
+                    return sequence[len(ai_sequence)]
+            return random.choice(colors)
+
+        elif self.difficulty == 'hard':
+            # Hard: Usually remembers the sequence correctly
+            if sequence and random.random() < 0.9:  # 90% chance to be correct
+                ai_sequence = game_state.get('player2_sequence', [])
+                if len(ai_sequence) < len(sequence):
+                    return sequence[len(ai_sequence)]
+            return random.choice(colors)
+
+        return random.choice(colors)
+
+    def _memory_card_move(self, game_state: Dict[str, Any]) -> int:
+        """
+        AI strategy for Memory Card Match
+        """
+        cards = game_state.get('cards', [])
+        revealed = game_state.get('revealed', [])
+        matched = game_state.get('matched', [])
+        selected_cards = game_state.get('selected_cards', [])
+
+        # Find available cards (not revealed and not matched)
+        available_cards = []
+        for i in range(len(cards)):
+            if not revealed[i] and not matched[i]:
+                available_cards.append(i)
+
+        if not available_cards:
+            return 0  # No valid moves
+
+        if self.difficulty == 'easy':
+            # Easy: Random card selection
+            return random.choice(available_cards)
+
+        elif self.difficulty == 'medium':
+            # Medium: Sometimes remembers previously seen cards
+            if len(selected_cards) == 1:
+                # Second card selection - try to find a match
+                first_card_idx = selected_cards[0]
+                first_card = cards[first_card_idx]
+
+                # 60% chance to remember and find correct match
+                if random.random() < 0.6:
+                    for i in available_cards:
+                        if cards[i] == first_card:
+                            return i
+
+            return random.choice(available_cards)
+
+        elif self.difficulty == 'hard':
+            # Hard: Good memory, strategic play
+            if len(selected_cards) == 1:
+                # Second card selection - try to find a match
+                first_card_idx = selected_cards[0]
+                first_card = cards[first_card_idx]
+
+                # 85% chance to remember and find correct match
+                if random.random() < 0.85:
+                    for i in available_cards:
+                        if cards[i] == first_card:
+                            return i
+
+            # If no match found or first card, pick strategically
+            # Prefer cards that haven't been revealed recently
+            return random.choice(available_cards)
+
+        return random.choice(available_cards)
 
 
 def get_ai_bot(difficulty: str = None) -> AIBot:
