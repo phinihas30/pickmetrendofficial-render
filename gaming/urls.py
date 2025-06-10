@@ -1,6 +1,8 @@
 from django.urls import path
 from . import views
 from . import tic_tac_toe_api
+from . import color_match_api
+from . import memory_card_api
 
 urlpatterns = [
     # Game types
@@ -27,4 +29,14 @@ urlpatterns = [
     path('tic-tac-toe/start/', tic_tac_toe_api.start_tic_tac_toe_game, name='tic-tac-toe-start'),
     path('tic-tac-toe/complete/', tic_tac_toe_api.complete_tic_tac_toe_game, name='tic-tac-toe-complete'),
     path('tic-tac-toe/stats/', tic_tac_toe_api.get_tic_tac_toe_stats, name='tic-tac-toe-stats'),
+
+    # Color Match API endpoints
+    path('color-match/start/', color_match_api.start_color_match_game, name='color-match-start'),
+    path('color-match/complete/', color_match_api.complete_color_match_game, name='color-match-complete'),
+    path('color-match/stats/', color_match_api.get_color_match_stats, name='color-match-stats'),
+
+    # Memory Card API endpoints
+    path('memory-card/start/', memory_card_api.start_memory_card_game, name='memory-card-start'),
+    path('memory-card/complete/', memory_card_api.complete_memory_card_game, name='memory-card-complete'),
+    path('memory-card/stats/', memory_card_api.get_memory_card_stats, name='memory-card-stats'),
 ]
