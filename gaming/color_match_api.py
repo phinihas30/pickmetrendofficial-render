@@ -9,7 +9,7 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
-from wallet.game_integration import check_game_eligibility, process_game_transaction
+from wallet.game_integration import check_game_eligibility, process_game_transaction, deduct_game_participation_fee
 import uuid
 
 
@@ -17,13 +17,13 @@ import uuid
 @permission_classes([IsAuthenticated])
 def start_color_match_game(request):
     """
-    Start a new Color Match game
+    Start a new Color Match game and deduct 2 tokens for participation
     """
     try:
         user = request.user
         difficulty = request.data.get('difficulty', 'medium')
 
-        # Check if user can play games
+        # Check if user can play games (requires 2 tokens)
         eligibility = check_game_eligibility(user.id)
         if not eligibility['can_play']:
             return Response({
@@ -35,15 +35,29 @@ def start_color_match_game(request):
         # Generate game ID
         game_id = str(uuid.uuid4())
 
+        # Deduct 2 tokens for participation
+        participation_result = deduct_game_participation_fee(
+            user_id=user.id,
+            game_type='color_match',
+            game_id=game_id
+        )
+
+        if not participation_result['success']:
+            return Response({
+                'error': participation_result['error'],
+                'can_play': False,
+                'balance': participation_result['balance']
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         return Response({
             'success': True,
             'game_id': game_id,
             'difficulty': difficulty,
             'can_play': True,
-            'balance': eligibility['balance'],
-            'message': 'Color Match game started successfully'
+            'balance': participation_result['remaining_balance'],
+            'message': 'Color Match game started successfully (2 tokens deducted for participation)'
         })
-        
+
     except Exception as e:
         return Response({
             'error': str(e),

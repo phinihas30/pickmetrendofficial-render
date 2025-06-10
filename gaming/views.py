@@ -139,14 +139,14 @@ def matchmaking_status(request):
 @permission_classes([permissions.IsAuthenticated])
 def create_ai_battle(request):
     """
-    Create an AI battle directly (simplified endpoint)
+    Create an AI battle directly (simplified endpoint) and deduct 2 tokens for participation
     """
-    # Check if user can play games (has tokens)
-    from wallet.game_integration import check_game_eligibility
+    # Check if user can play games (requires 2 tokens)
+    from wallet.game_integration import check_game_eligibility, deduct_game_participation_fee
     eligibility = check_game_eligibility(request.user.id)
     if not eligibility['can_play']:
         return Response({
-            'error': 'You need tokens to play games',
+            'error': 'You need at least 2 tokens to play games',
             'message': eligibility['message'],
             'balance': eligibility['balance']
         }, status=status.HTTP_400_BAD_REQUEST)
@@ -158,6 +158,19 @@ def create_ai_battle(request):
         }, status=status.HTTP_400_BAD_REQUEST)
 
     try:
+        # Deduct 2 tokens for participation before creating battle
+        participation_result = deduct_game_participation_fee(
+            user_id=request.user.id,
+            game_type=game_type,
+            game_id=None  # Will be set after battle creation
+        )
+
+        if not participation_result['success']:
+            return Response({
+                'error': participation_result['error'],
+                'balance': participation_result.get('balance', 0)
+            }, status=status.HTTP_400_BAD_REQUEST)
+
         # Create AI battle immediately
         import asyncio
         battle = asyncio.run(MatchmakingService.create_ai_battle(request.user, game_type))
@@ -165,7 +178,8 @@ def create_ai_battle(request):
         return Response({
             'battle_id': str(battle.id),
             'type': 'ai_battle_created',
-            'message': 'AI battle created successfully'
+            'message': f'AI battle created successfully (2 tokens deducted for participation)',
+            'remaining_balance': participation_result['remaining_balance']
         }, status=status.HTTP_201_CREATED)
 
     except ValueError as e:
