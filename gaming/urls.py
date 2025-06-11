@@ -1,6 +1,6 @@
 from django.urls import path
 from . import views
-from . import tic_tac_toe_api
+
 from . import color_match_api
 from . import memory_card_api
 from . import session_api
@@ -63,10 +63,14 @@ urlpatterns = [
     # Color Match API endpoints
     path('color-match/start/', color_match_api.start_color_match_game, name='color-match-start'),
     path('color-match/complete/', color_match_api.complete_color_match_game, name='color-match-complete'),
+    path('color-match/forfeit/', color_match_api.forfeit_color_match_game, name='color-match-forfeit'),
     path('color-match/stats/', color_match_api.get_color_match_stats, name='color-match-stats'),
+    path('color-match/session/<str:game_id>/', color_match_api.get_color_match_session, name='color-match-session'),
 
     # Memory Card API endpoints
     path('memory-card/start/', memory_card_api.start_memory_card_game, name='memory-card-start'),
     path('memory-card/complete/', memory_card_api.complete_memory_card_game, name='memory-card-complete'),
+    path('memory-card/forfeit/', memory_card_api.forfeit_memory_card_game, name='memory-card-forfeit'),
     path('memory-card/stats/', memory_card_api.get_memory_card_stats, name='memory-card-stats'),
+    path('memory-card/session/<str:game_id>/', memory_card_api.get_memory_card_session, name='memory-card-session'),
 ]
