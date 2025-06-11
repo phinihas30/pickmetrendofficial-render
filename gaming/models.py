@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 from django.utils import timezone
 import uuid
 import json
+import json
 
 
 class GameType(models.Model):
@@ -227,3 +228,136 @@ def create_player_stats(sender, instance, created, **kwargs):
 def save_player_stats(sender, instance, **kwargs):
     if hasattr(instance, 'gaming_stats'):
         instance.gaming_stats.save()
+
+
+class GameSession(models.Model):
+    """Track individual game sessions with comprehensive token management"""
+
+    GAME_TYPES = [
+        ('tic_tac_toe', 'Tic Tac Toe'),
+        ('color_match', 'Color Match'),
+        ('memory_card', 'Memory Card Match'),
+        ('number_guessing', 'Number Guessing'),
+        ('rock_paper_scissors', 'Rock Paper Scissors'),
+    ]
+
+    SESSION_STATUS = [
+        ('active', 'Active'),
+        ('completed', 'Completed'),
+        ('incomplete', 'Incomplete/Forfeited'),
+        ('pending_replay', 'Pending Replay (Draw)'),
+    ]
+
+    GAME_RESULTS = [
+        ('win', 'Win'),
+        ('loss', 'Loss'),
+        ('draw', 'Draw'),
+        ('forfeit', 'Forfeit'),
+    ]
+
+    # Core fields
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='game_sessions')
+    game_type = models.CharField(max_length=20, choices=GAME_TYPES)
+
+    # Session tracking
+    status = models.CharField(max_length=20, choices=SESSION_STATUS, default='active')
+    result = models.CharField(max_length=10, choices=GAME_RESULTS, null=True, blank=True)
+
+    # Token management
+    participation_tokens_deducted = models.IntegerField(default=2)
+    tokens_awarded = models.IntegerField(default=0)
+    net_token_change = models.IntegerField(default=-2)  # Start with -2 for participation
+
+    # Game data
+    game_data = models.JSONField(default=dict, blank=True)  # Store game-specific data
+    moves_count = models.IntegerField(default=0)
+
+    # Timestamps
+    created_at = models.DateTimeField(auto_now_add=True)
+    started_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+    last_activity = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['user', 'game_type']),
+            models.Index(fields=['status']),
+            models.Index(fields=['created_at']),
+        ]
+
+    def __str__(self):
+        return f"{self.user.username} - {self.get_game_type_display()} - {self.get_status_display()}"
+
+    def start_session(self):
+        """Mark session as started"""
+        self.started_at = timezone.now()
+        self.status = 'active'
+        self.save()
+
+    def complete_session(self, result, additional_data=None):
+        """Complete the session with result and token calculation"""
+        from wallet.models import Wallet
+
+        self.result = result
+        self.completed_at = timezone.now()
+
+        # Calculate tokens based on result
+        if result == 'win':
+            self.tokens_awarded = 5
+            self.net_token_change = 3  # 5 - 2 (participation)
+            self.status = 'completed'
+        elif result == 'loss':
+            self.tokens_awarded = -1
+            self.net_token_change = -3  # -1 - 2 (participation)
+            self.status = 'completed'
+        elif result == 'draw':
+            self.tokens_awarded = 0
+            self.net_token_change = -2  # Only participation fee lost
+            self.status = 'pending_replay'  # User must replay
+        elif result == 'forfeit':
+            self.tokens_awarded = 0
+            self.net_token_change = -2  # Only participation fee lost
+            self.status = 'incomplete'
+
+        # Update game data if provided
+        if additional_data:
+            self.game_data.update(additional_data)
+
+        self.save()
+
+        # Update user's wallet (except for draws - no token change)
+        if result != 'draw':
+            try:
+                wallet = Wallet.objects.get(user=self.user)
+                if result == 'win':
+                    wallet.add_tokens(
+                        amount=5,
+                        transaction_type='game_win',
+                        description=f"Won {self.get_game_type_display()} game"
+                    )
+                elif result == 'loss':
+                    if wallet.balance >= 1:
+                        wallet.spend_tokens(
+                            amount=1,
+                            transaction_type='game_loss',
+                            description=f"Lost {self.get_game_type_display()} game"
+                        )
+                # Forfeit doesn't change tokens beyond participation fee
+            except Wallet.DoesNotExist:
+                pass
+
+        return self.net_token_change
+
+    def forfeit_session(self):
+        """Mark session as forfeited"""
+        return self.complete_session('forfeit')
+
+    def can_resume(self):
+        """Check if session can be resumed"""
+        return self.status in ['active', 'pending_replay']
+
+    def is_draw_replay(self):
+        """Check if this is a draw that needs replay"""
+        return self.status == 'pending_replay' and self.result == 'draw'

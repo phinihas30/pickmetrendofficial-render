@@ -1,13 +1,20 @@
 """
-Tic Tac Toe game API endpoints for token integration
+Tic Tac Toe Game API
+===================
+
+API endpoints for Tic Tac Toe game with comprehensive token management
 """
-from rest_framework import status
+
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
+from rest_framework import status
+from django.contrib.auth.models import User
 from wallet.models import Wallet
-from wallet.game_integration import check_game_eligibility, deduct_game_participation_fee, process_game_transaction
+from .game_session_service import GameSessionService
+from .models import GameSession
 import uuid
+import json
 
 
 @api_view(['POST'])

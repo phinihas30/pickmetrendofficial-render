@@ -3,6 +3,10 @@ from . import views
 from . import tic_tac_toe_api
 from . import color_match_api
 from . import memory_card_api
+from . import session_api
+from . import new_tic_tac_toe_api
+from . import rock_paper_scissors_api
+from . import number_guessing_api
 
 urlpatterns = [
     # Game types
@@ -25,10 +29,36 @@ urlpatterns = [
     path('stats/', views.PlayerStatsView.as_view(), name='player-stats'),
     path('stats/global/', views.gaming_stats, name='gaming-stats'),
 
+    # Game Session Management API
+    path('session/start/', session_api.start_game_session, name='session-start'),
+    path('session/complete/', session_api.complete_game_session, name='session-complete'),
+    path('session/forfeit/', session_api.forfeit_game_session, name='session-forfeit'),
+    path('session/<str:session_id>/', session_api.get_session_status, name='session-status'),
+    path('session/active/', session_api.get_active_sessions, name='session-active'),
+    path('session/history/', session_api.get_game_history, name='session-history'),
+    path('session/stats/', session_api.get_user_stats, name='session-stats'),
+    path('session/cleanup/', session_api.cleanup_abandoned_sessions, name='session-cleanup'),
+
     # Tic Tac Toe API endpoints
-    path('tic-tac-toe/start/', tic_tac_toe_api.start_tic_tac_toe_game, name='tic-tac-toe-start'),
-    path('tic-tac-toe/complete/', tic_tac_toe_api.complete_tic_tac_toe_game, name='tic-tac-toe-complete'),
-    path('tic-tac-toe/stats/', tic_tac_toe_api.get_tic_tac_toe_stats, name='tic-tac-toe-stats'),
+    path('tic-tac-toe/start/', new_tic_tac_toe_api.start_tic_tac_toe_game, name='tic-tac-toe-start'),
+    path('tic-tac-toe/complete/', new_tic_tac_toe_api.complete_tic_tac_toe_game, name='tic-tac-toe-complete'),
+    path('tic-tac-toe/forfeit/', new_tic_tac_toe_api.forfeit_tic_tac_toe_game, name='tic-tac-toe-forfeit'),
+    path('tic-tac-toe/stats/', new_tic_tac_toe_api.get_tic_tac_toe_stats, name='tic-tac-toe-stats'),
+    path('tic-tac-toe/session/<str:game_id>/', new_tic_tac_toe_api.get_tic_tac_toe_session, name='tic-tac-toe-session'),
+
+    # Rock Paper Scissors API endpoints
+    path('rock-paper-scissors/start/', rock_paper_scissors_api.start_rock_paper_scissors_game, name='rps-start'),
+    path('rock-paper-scissors/complete/', rock_paper_scissors_api.complete_rock_paper_scissors_game, name='rps-complete'),
+    path('rock-paper-scissors/forfeit/', rock_paper_scissors_api.forfeit_rock_paper_scissors_game, name='rps-forfeit'),
+    path('rock-paper-scissors/stats/', rock_paper_scissors_api.get_rock_paper_scissors_stats, name='rps-stats'),
+    path('rock-paper-scissors/session/<str:game_id>/', rock_paper_scissors_api.get_rock_paper_scissors_session, name='rps-session'),
+
+    # Number Guessing API endpoints
+    path('number-guessing/start/', number_guessing_api.start_number_guessing_game, name='number-guessing-start'),
+    path('number-guessing/complete/', number_guessing_api.complete_number_guessing_game, name='number-guessing-complete'),
+    path('number-guessing/forfeit/', number_guessing_api.forfeit_number_guessing_game, name='number-guessing-forfeit'),
+    path('number-guessing/stats/', number_guessing_api.get_number_guessing_stats, name='number-guessing-stats'),
+    path('number-guessing/session/<str:game_id>/', number_guessing_api.get_number_guessing_session, name='number-guessing-session'),
 
     # Color Match API endpoints
     path('color-match/start/', color_match_api.start_color_match_game, name='color-match-start'),
