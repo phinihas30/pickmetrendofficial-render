@@ -130,7 +130,7 @@ def create_missing_games():
             'rules': {
                 'board_size': 3,
                 'win_condition': '3_in_a_row',
-                'ai_difficulty': 'hard',
+                'ai_difficulty': 'medium',
                 'token_cost': 2,
                 'win_reward': 5,
                 'draw_reward': 2,

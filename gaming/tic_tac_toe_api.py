@@ -25,7 +25,7 @@ def start_tic_tac_toe_game(request):
     """
     try:
         user = request.user
-        difficulty = 'hard'  # Always hard mode
+        difficulty = request.data.get('difficulty', 'medium')  # Default to medium difficulty
 
         # Check if user can play games (requires 2 tokens)
         eligibility = check_game_eligibility(user.id)
@@ -79,7 +79,7 @@ def complete_tic_tac_toe_game(request):
         user = request.user
         game_id = request.data.get('game_id')
         game_result = request.data.get('result')  # 'win', 'loss', 'draw'
-        difficulty = 'hard'  # Always hard mode
+        difficulty = request.data.get('difficulty', 'medium')  # Default to medium difficulty
 
         if not game_id or not game_result:
             return Response({

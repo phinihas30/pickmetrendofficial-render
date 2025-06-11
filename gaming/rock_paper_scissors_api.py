@@ -22,14 +22,18 @@ def start_rock_paper_scissors_game(request):
     POST /api/gaming/rock-paper-scissors/start/
     """
     try:
+        # Get difficulty from request, default to medium
+        difficulty = request.data.get('difficulty', 'medium')
+
         # Start game session using the comprehensive service
-        result = GameSessionService.start_game_session(request.user, 'rock_paper_scissors')
+        result = GameSessionService.start_game_session(request.user, 'rock_paper_scissors', difficulty)
         
         if result['success']:
             return Response({
                 'success': True,
                 'game_id': result['session_id'],
                 'rounds': 3,  # Best of 3
+                'difficulty': result.get('difficulty', 'medium'),
                 'can_play': True,
                 'balance': result['balance'],
                 'message': result['message'],

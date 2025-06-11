@@ -593,7 +593,7 @@ DEFAULT_FROM_EMAIL = 'PickMeTrend <support@pickmetrend.com>'  # This format work
 
 # Gaming system settings - STANDARDIZED TOKEN RULES
 GAMING_SETTINGS = {
-    'AI_BOT_DIFFICULTY': 'hard',  # Options: 'easy', 'medium', 'hard'
+    'AI_BOT_DIFFICULTY': 'medium',  # Options: 'easy', 'medium', 'hard'
     'TOKEN_REWARD_WIN': 5,        # Win: +5 tokens (standardized)
     'TOKEN_REWARD_DRAW': 2,       # Draw: +2 tokens (standardized)
     'TOKEN_REWARD_PARTICIPATION': 2,  # Participate: +2 tokens (standardized)

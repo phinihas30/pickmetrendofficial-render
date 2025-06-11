@@ -22,8 +22,11 @@ def start_number_guessing_game(request):
     POST /api/gaming/number-guessing/start/
     """
     try:
+        # Get difficulty from request, default to medium
+        difficulty = request.data.get('difficulty', 'medium')
+
         # Start game session using the comprehensive service
-        result = GameSessionService.start_game_session(request.user, 'number_guessing')
+        result = GameSessionService.start_game_session(request.user, 'number_guessing', difficulty)
         
         if result['success']:
             return Response({
@@ -31,6 +34,7 @@ def start_number_guessing_game(request):
                 'game_id': result['session_id'],
                 'rounds': 5,  # 5 rounds total
                 'range': {'min': 1, 'max': 100},
+                'difficulty': result.get('difficulty', 'medium'),
                 'can_play': True,
                 'balance': result['balance'],
                 'message': result['message'],

@@ -17,20 +17,22 @@ class GameSessionService:
     """Service for managing game sessions and token transactions"""
     
     @staticmethod
-    def start_game_session(user, game_type):
+    def start_game_session(user, game_type, difficulty='medium'):
         """
         Start a new game session with 2 token participation fee
-        
+
         Args:
             user: User instance
             game_type: str - one of the 5 game types
-            
+            difficulty: str - 'easy', 'medium', 'hard' (default: 'medium')
+
         Returns:
             dict: {
                 'success': bool,
                 'session_id': str,
                 'message': str,
                 'balance': int,
+                'difficulty': str,
                 'error': str (if failed)
             }
         """
@@ -63,6 +65,7 @@ class GameSessionService:
                         'session_id': str(existing_session.id),
                         'message': 'Resuming draw game - no additional tokens deducted',
                         'balance': wallet.balance,
+                        'difficulty': existing_session.game_data.get('difficulty', 'medium'),
                         'is_resume': True
                     }
                 else:
@@ -72,6 +75,7 @@ class GameSessionService:
                         'session_id': str(existing_session.id),
                         'message': 'Resuming active game session',
                         'balance': wallet.balance,
+                        'difficulty': existing_session.game_data.get('difficulty', 'medium'),
                         'is_resume': True
                     }
             
@@ -87,7 +91,8 @@ class GameSessionService:
                 user=user,
                 game_type=game_type,
                 participation_tokens_deducted=2,
-                net_token_change=-2
+                net_token_change=-2,
+                game_data={'difficulty': difficulty}
             )
             
             session.start_session()
@@ -97,6 +102,7 @@ class GameSessionService:
                 'session_id': str(session.id),
                 'message': f'Game started! 2 tokens deducted for participation.',
                 'balance': wallet.balance,
+                'difficulty': difficulty,
                 'is_resume': False
             }
             
