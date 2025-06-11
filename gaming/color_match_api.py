@@ -10,6 +10,7 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework import status
 from wallet.game_integration import check_game_eligibility, process_game_transaction, deduct_game_participation_fee
+from .game_session_service import GameSessionService
 import uuid
 
 
@@ -118,6 +119,72 @@ def complete_color_match_game(request):
         return Response({
             'error': str(e),
             'success': False
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def forfeit_color_match_game(request):
+    """
+    Forfeit an active Color Match game
+    """
+    try:
+        game_id = request.data.get('game_id')
+
+        if not game_id:
+            return Response({
+                'success': False,
+                'error': 'game_id is required'
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+        # Forfeit game session
+        result = GameSessionService.forfeit_game_session(game_id)
+
+        if result['success']:
+            return Response({
+                'success': True,
+                'tokens_lost': abs(result['tokens_change']),
+                'new_balance': result['new_balance'],
+                'message': result['message']
+            }, status=status.HTTP_200_OK)
+        else:
+            return Response({
+                'success': False,
+                'error': result['error']
+            }, status=status.HTTP_400_BAD_REQUEST)
+
+    except Exception as e:
+        return Response({
+            'success': False,
+            'error': str(e)
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+@permission_classes([IsAuthenticated])
+def get_color_match_session(request, game_id):
+    """
+    Get details of a specific Color Match game session
+    """
+    try:
+        result = GameSessionService.get_session_status(game_id)
+
+        if result['success']:
+            # Verify this is a Color Match session
+            if result['game_type'] != 'color_match':
+                return Response({
+                    'success': False,
+                    'error': 'Session is not a Color Match game'
+                }, status=status.HTTP_400_BAD_REQUEST)
+
+            return Response(result, status=status.HTTP_200_OK)
+        else:
+            return Response(result, status=status.HTTP_404_NOT_FOUND)
+
+    except Exception as e:
+        return Response({
+            'success': False,
+            'error': str(e)
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
 
 
