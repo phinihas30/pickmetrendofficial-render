@@ -8,6 +8,7 @@ from . import new_tic_tac_toe_api
 from . import rock_paper_scissors_api
 from . import number_guessing_api
 from . import ludo_api
+from . import spin_wheel_api
 
 urlpatterns = [
     # Game types
@@ -83,4 +84,10 @@ urlpatterns = [
     path('ludo/bot-move/', ludo_api.bot_move_ludo, name='ludo-bot-move'),
     path('ludo/complete/', ludo_api.complete_ludo_game, name='ludo-complete'),
     path('ludo/forfeit/', ludo_api.forfeit_ludo_game, name='ludo-forfeit'),
+
+    # Spin Wheel API
+    path('spin-wheel/status/', spin_wheel_api.spin_wheel_status, name='spin-wheel-status'),
+    path('spin-wheel/spin/', spin_wheel_api.spin_wheel, name='spin-wheel-spin'),
+    path('spin-wheel/reveal-scratch/', spin_wheel_api.reveal_scratch_card, name='spin-wheel-reveal-scratch'),
+    path('spin-wheel/history/', spin_wheel_api.spin_history, name='spin-wheel-history'),
 ]
