@@ -30,6 +30,8 @@ class AIBot:
             return self._color_match_move(game_state)
         elif game_type == 'memory_card':
             return self._memory_card_move(game_state)
+        elif game_type == 'ludo':
+            return self._ludo_move(game_state)
         else:
             raise ValueError(f"Unknown game type: {game_type}")
     
@@ -399,6 +401,72 @@ class AIBot:
             return random.choice(available_cards)
 
         return random.choice(available_cards)
+
+    def _ludo_move(self, game_state: Dict[str, Any]) -> Dict[str, Any]:
+        """
+        AI strategy for Ludo game
+        """
+        valid_moves = game_state.get('valid_moves', [])
+
+        if not valid_moves:
+            return None
+
+        if self.difficulty == 'easy':
+            # Easy: Random move selection
+            return random.choice(valid_moves)
+
+        elif self.difficulty == 'medium':
+            # Medium: Prefer moves that advance tokens or exit home
+            return self._select_ludo_move(valid_moves, game_state, 'medium')
+
+        elif self.difficulty == 'hard':
+            # Hard: Strategic move selection with capture priority
+            return self._select_ludo_move(valid_moves, game_state, 'hard')
+
+        return random.choice(valid_moves)
+
+    def _select_ludo_move(self, valid_moves, game_state, difficulty):
+        """
+        Select best Ludo move based on strategy
+        """
+        if not valid_moves:
+            return None
+
+        scored_moves = []
+
+        for move in valid_moves:
+            score = 0
+
+            # Priority 1: Exit home (always good)
+            if move['type'] == 'exit_home':
+                score += 10
+
+            # Priority 2: Advance tokens
+            if move['type'] == 'normal':
+                distance = move['to'] - move['from']
+                score += distance * 2
+
+            # Priority 3: Capture opportunities (hard mode)
+            if difficulty == 'hard':
+                # Check if move can capture opponent token
+                opponent_tokens = game_state.get('player1_tokens', {})
+                for token_data in opponent_tokens.values():
+                    if (not token_data.get('is_home', True) and
+                        not token_data.get('is_finished', False) and
+                        token_data.get('position') == move['to']):
+                        score += 15  # High priority for captures
+
+            # Priority 4: Avoid being captured (medium/hard)
+            if difficulty in ['medium', 'hard']:
+                # Lower score if move puts token in danger
+                if move['to'] not in [1, 9, 14, 22, 27, 35, 40, 48]:  # Not safe positions
+                    score -= 2
+
+            scored_moves.append((move, score))
+
+        # Sort by score and return best move
+        scored_moves.sort(key=lambda x: x[1], reverse=True)
+        return scored_moves[0][0]
 
 
 def get_ai_bot(difficulty: str = None) -> AIBot:

@@ -82,6 +82,22 @@ class Command(BaseCommand):
                     'draw_reward': 2,
                     'loss_penalty': 1
                 }
+            },
+            {
+                'name': 'ludo',
+                'display_name': 'Ludo',
+                'description': '5-minute timer-based Ludo! Make as many valid moves as possible to win.',
+                'rules': {
+                    'game_duration': 300,
+                    'scoring_method': 'move_count',
+                    'ai_difficulty': 'medium',
+                    'token_cost': 2,
+                    'win_reward': 5,
+                    'draw_reward': 2,
+                    'loss_penalty': 1,
+                    'configurable_tokens': [2, 4],
+                    'game_modes': ['vs_bot', 'vs_user']
+                }
             }
         ]
 
@@ -113,7 +129,7 @@ class Command(BaseCommand):
 
         self.stdout.write('\n' + '='*50)
         self.stdout.write(
-            self.style.SUCCESS('🎉 All 5 games setup complete!')
+            self.style.SUCCESS('🎉 All 6 games setup complete!')
         )
 
         # List all active games

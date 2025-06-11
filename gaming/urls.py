@@ -7,6 +7,7 @@ from . import session_api
 from . import new_tic_tac_toe_api
 from . import rock_paper_scissors_api
 from . import number_guessing_api
+from . import ludo_api
 
 urlpatterns = [
     # Game types
@@ -73,4 +74,13 @@ urlpatterns = [
     path('memory-card/forfeit/', memory_card_api.forfeit_memory_card_game, name='memory-card-forfeit'),
     path('memory-card/stats/', memory_card_api.get_memory_card_stats, name='memory-card-stats'),
     path('memory-card/session/<str:game_id>/', memory_card_api.get_memory_card_session, name='memory-card-session'),
+
+    # Ludo API endpoints
+    path('ludo/start/', ludo_api.start_ludo_game, name='ludo-start'),
+    path('ludo/roll-dice/', ludo_api.roll_dice_ludo, name='ludo-roll-dice'),
+    path('ludo/make-move/', ludo_api.make_move_ludo, name='ludo-make-move'),
+    path('ludo/valid-moves/', ludo_api.get_valid_moves_ludo, name='ludo-valid-moves'),
+    path('ludo/bot-move/', ludo_api.bot_move_ludo, name='ludo-bot-move'),
+    path('ludo/complete/', ludo_api.complete_ludo_game, name='ludo-complete'),
+    path('ludo/forfeit/', ludo_api.forfeit_ludo_game, name='ludo-forfeit'),
 ]
