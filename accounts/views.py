@@ -57,21 +57,59 @@ class RegisterView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def post(self, request):
+        print(f"Registration attempt with data: {request.data}")
+
         serializer = UserCreateSerializer(data=request.data)
         if serializer.is_valid():
             user = serializer.save()
             user.is_active = True  # Make user active immediately
             user.save()
 
+            print(f"User created: {user.username} (ID: {user.id})")
+
+            # Ensure all related objects are created
+            try:
+                # Create UserProfile if it doesn't exist
+                if not hasattr(user, 'profile'):
+                    from .models import UserProfile
+                    UserProfile.objects.create(user=user)
+                    print(f"✅ Created profile for {user.username}")
+
+                # Create Wallet if it doesn't exist
+                try:
+                    from wallet.models import Wallet
+                    if not hasattr(user, 'wallet'):
+                        Wallet.give_signup_bonus(user)
+                        print(f"✅ Created wallet and gave signup bonus to {user.username}")
+                except Exception as e:
+                    print(f"❌ Error creating wallet for {user.username}: {e}")
+
+                # Create PlayerStats if it doesn't exist
+                try:
+                    from gaming.models import PlayerStats
+                    if not hasattr(user, 'gaming_stats'):
+                        PlayerStats.objects.create(user=user)
+                        print(f"✅ Created gaming stats for {user.username}")
+                except Exception as e:
+                    print(f"❌ Error creating gaming stats for {user.username}: {e}")
+
+            except Exception as e:
+                print(f"❌ Error in post-registration setup for {user.username}: {e}")
+
             # Generate token for the user
             refresh = RefreshToken.for_user(user)
+
+            # Refresh user from database to get all related objects
+            user.refresh_from_db()
 
             return Response({
                 'refresh': str(refresh),
                 'access': str(refresh.access_token),
-                'user': UserSerializer(user).data
+                'user': UserSerializer(user).data,
+                'message': 'Registration successful! You received 100 welcome tokens.'
             }, status=status.HTTP_201_CREATED)
 
+        print(f"Registration failed with errors: {serializer.errors}")
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
 

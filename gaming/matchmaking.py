@@ -66,16 +66,20 @@ class MatchmakingService:
         Create a battle against AI
         """
         from channels.db import database_sync_to_async
-        
-        game_type = await database_sync_to_async(GameType.objects.get)(name=game_type_name)
-        
+
+        try:
+            game_type = await database_sync_to_async(GameType.objects.get)(name=game_type_name)
+        except GameType.DoesNotExist:
+            # If game type doesn't exist, provide a helpful error message
+            raise ValueError(f"Game type '{game_type_name}' not found. Available games: {await database_sync_to_async(list)(GameType.objects.filter(is_active=True).values_list('name', flat=True))}")
+
         battle = await database_sync_to_async(Battle.objects.create)(
             game_type=game_type,
             player1=user,
             is_ai_battle=True,
             status='waiting'
         )
-        
+
         return battle
     
     @classmethod

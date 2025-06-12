@@ -481,11 +481,13 @@ def get_redis_connection():
 
     # Parse Redis URL
     if 'upstash.io' in REDIS_URL:
-        # Upstash Redis requires TLS
+        # Upstash Redis requires TLS - use connection_kwargs for SSL settings
         return redis.Redis.from_url(
             REDIS_URL,
+            decode_responses=True,
             ssl_cert_reqs=None,  # Don't verify SSL certificates
-            decode_responses=True
+            ssl_check_hostname=False,
+            ssl_ca_certs=None
         )
     else:
         # Local or other Redis
@@ -604,12 +606,14 @@ else:
 
 DEFAULT_FROM_EMAIL = 'PickMeTrend <support@pickmetrend.com>'  # This format works with SendGrid
 
-# Gaming system settings
+# Gaming system settings - STANDARDIZED TOKEN RULES
 GAMING_SETTINGS = {
     'AI_BOT_DIFFICULTY': 'medium',  # Options: 'easy', 'medium', 'hard'
-    'TOKEN_REWARD_WIN': 100,
-    'TOKEN_REWARD_DRAW': 50,
-    'TOKEN_REWARD_PARTICIPATION': 10,
+    'TOKEN_REWARD_WIN': 5,        # Win: +5 tokens (standardized)
+    'TOKEN_REWARD_DRAW': 2,       # Draw: +2 tokens (standardized)
+    'TOKEN_REWARD_PARTICIPATION': 2,  # Participate: +2 tokens (standardized)
+    'TOKEN_PENALTY_LOSS': 1,      # Loss: -1 token (standardized)
+    'SIGNUP_BONUS': 200,          # Signup bonus: 200 tokens (increased)
     'MATCHMAKING_TIMEOUT_SECONDS': 60,
 }
 

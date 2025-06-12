@@ -7,7 +7,7 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         self.stdout.write(self.style.SUCCESS('Setting up Spin Wheel system...'))
-        
+
         # Create default settings using the model's get_settings method
         settings = SpinWheelSettings.get_settings()
         created = SpinWheelSettings.objects.count() == 1

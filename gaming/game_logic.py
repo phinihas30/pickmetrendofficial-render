@@ -203,6 +203,321 @@ class NumberGuessingGame:
             return 'draw'
 
 
+class ColorMatchGame:
+    """
+    Color Match Game - Players must repeat color sequences
+    """
+
+    @staticmethod
+    def get_initial_state() -> Dict[str, Any]:
+        """Initialize a new color match game"""
+        return {
+            'round': 1,
+            'max_rounds': 5,
+            'sequence': [],
+            'player1_sequence': [],
+            'player2_sequence': [],
+            'current_color': None,
+            'player1_score': 0,
+            'player2_score': 0,
+            'colors': ['red', 'blue', 'green', 'yellow', 'purple', 'orange'],
+            'status': 'waiting_for_sequence'
+        }
+
+    @staticmethod
+    def is_valid_move(move: str) -> bool:
+        """Check if the move is valid"""
+        valid_colors = ['red', 'blue', 'green', 'yellow', 'purple', 'orange']
+        return isinstance(move, str) and move.lower() in valid_colors
+
+    @staticmethod
+    def process_move(game_state: Dict[str, Any], player: str, move: str) -> Dict[str, Any]:
+        """Process a player's color sequence input"""
+        if not ColorMatchGame.is_valid_move(move):
+            raise ValueError(f"Invalid color: {move}")
+
+        game_state = game_state.copy()
+        move = move.lower()
+
+        # If we're waiting for sequence, generate it
+        if game_state['status'] == 'waiting_for_sequence':
+            import random
+            # Generate sequence for current round (length = round number)
+            sequence_length = game_state['round']
+            game_state['sequence'] = [random.choice(game_state['colors']) for _ in range(sequence_length)]
+            game_state['status'] = 'showing_sequence'
+            game_state['player1_sequence'] = []
+            game_state['player2_sequence'] = []
+            return game_state
+
+        # Record player's sequence input
+        if player == 'player1':
+            game_state['player1_sequence'].append(move)
+        elif player == 'player2':
+            game_state['player2_sequence'].append(move)
+
+        # Check if both players have completed their sequences
+        expected_length = len(game_state['sequence'])
+        p1_complete = len(game_state['player1_sequence']) >= expected_length
+        p2_complete = len(game_state['player2_sequence']) >= expected_length
+
+        if p1_complete and p2_complete:
+            # Score the round
+            p1_correct = game_state['player1_sequence'] == game_state['sequence']
+            p2_correct = game_state['player2_sequence'] == game_state['sequence']
+
+            if p1_correct:
+                game_state['player1_score'] += 1
+            if p2_correct:
+                game_state['player2_score'] += 1
+
+            # Move to next round or end game
+            if game_state['round'] >= game_state['max_rounds']:
+                game_state['status'] = 'completed'
+            else:
+                game_state['round'] += 1
+                game_state['status'] = 'waiting_for_sequence'
+
+        return game_state
+
+    @staticmethod
+    def is_game_over(game_state: Dict[str, Any]) -> bool:
+        """Check if the game is over"""
+        return game_state.get('status') == 'completed'
+
+    @staticmethod
+    def get_game_result(game_state: Dict[str, Any]) -> str:
+        """Determine the winner"""
+        if not ColorMatchGame.is_game_over(game_state):
+            return 'ongoing'
+
+        p1_score = game_state.get('player1_score', 0)
+        p2_score = game_state.get('player2_score', 0)
+
+        if p1_score > p2_score:
+            return 'player1_win'
+        elif p2_score > p1_score:
+            return 'player2_win'
+        else:
+            return 'draw'
+
+
+class TicTacToeGame:
+    """
+    Tic Tac Toe Game - Classic 3x3 grid strategy game
+    """
+
+    @staticmethod
+    def get_initial_state() -> Dict[str, Any]:
+        """Initialize a new tic tac toe game"""
+        return {
+            'board': [['', '', ''], ['', '', ''], ['', '', '']],
+            'current_player': 'player1',
+            'player1_symbol': 'X',
+            'player2_symbol': 'O',
+            'status': 'in_progress',
+            'winner': None,
+            'winning_line': None
+        }
+
+    @staticmethod
+    def is_valid_move(move: tuple, game_state: Dict[str, Any]) -> bool:
+        """Check if the move is valid (row, col)"""
+        if not isinstance(move, (tuple, list)) or len(move) != 2:
+            return False
+
+        row, col = move
+        if not (0 <= row <= 2 and 0 <= col <= 2):
+            return False
+
+        return game_state['board'][row][col] == ''
+
+    @staticmethod
+    def process_move(game_state: Dict[str, Any], player: str, move: tuple) -> Dict[str, Any]:
+        """Process a player's move"""
+        if not TicTacToeGame.is_valid_move(move, game_state):
+            raise ValueError(f"Invalid move: {move}")
+
+        game_state = game_state.copy()
+        game_state['board'] = [row[:] for row in game_state['board']]  # Deep copy board
+
+        row, col = move
+        symbol = game_state['player1_symbol'] if player == 'player1' else game_state['player2_symbol']
+
+        # Place the symbol
+        game_state['board'][row][col] = symbol
+
+        # Check for winner
+        winner, winning_line = TicTacToeGame._check_winner(game_state['board'])
+
+        if winner:
+            game_state['status'] = 'completed'
+            game_state['winner'] = 'player1' if winner == game_state['player1_symbol'] else 'player2'
+            game_state['winning_line'] = winning_line
+        elif TicTacToeGame._is_board_full(game_state['board']):
+            game_state['status'] = 'completed'
+            game_state['winner'] = 'draw'
+        else:
+            # Switch players
+            game_state['current_player'] = 'player2' if player == 'player1' else 'player1'
+
+        return game_state
+
+    @staticmethod
+    def _check_winner(board) -> tuple:
+        """Check if there's a winner and return (winner_symbol, winning_line)"""
+        # Check rows
+        for i in range(3):
+            if board[i][0] == board[i][1] == board[i][2] != '':
+                return board[i][0], f'row_{i}'
+
+        # Check columns
+        for j in range(3):
+            if board[0][j] == board[1][j] == board[2][j] != '':
+                return board[0][j], f'col_{j}'
+
+        # Check diagonals
+        if board[0][0] == board[1][1] == board[2][2] != '':
+            return board[0][0], 'diag_main'
+
+        if board[0][2] == board[1][1] == board[2][0] != '':
+            return board[0][2], 'diag_anti'
+
+        return None, None
+
+    @staticmethod
+    def _is_board_full(board) -> bool:
+        """Check if the board is full"""
+        for row in board:
+            for cell in row:
+                if cell == '':
+                    return False
+        return True
+
+    @staticmethod
+    def is_game_over(game_state: Dict[str, Any]) -> bool:
+        """Check if the game is over"""
+        return game_state.get('status') == 'completed'
+
+    @staticmethod
+    def get_game_result(game_state: Dict[str, Any]) -> str:
+        """Determine the winner"""
+        if not TicTacToeGame.is_game_over(game_state):
+            return 'ongoing'
+
+        winner = game_state.get('winner')
+        if winner == 'player1':
+            return 'player1_win'
+        elif winner == 'player2':
+            return 'player2_win'
+        else:
+            return 'draw'
+
+
+class MemoryCardGame:
+    """
+    Memory Card Match Game - Players find matching pairs
+    """
+
+    @staticmethod
+    def get_initial_state() -> Dict[str, Any]:
+        """Initialize a new memory card game"""
+        import random
+
+        # Create pairs of cards (8 pairs = 16 cards)
+        card_types = ['🐶', '🐱', '🐭', '🐹', '🐰', '🦊', '🐻', '🐼']
+        cards = card_types + card_types  # Create pairs
+        random.shuffle(cards)
+
+        return {
+            'cards': cards,
+            'revealed': [False] * len(cards),
+            'matched': [False] * len(cards),
+            'player1_score': 0,
+            'player2_score': 0,
+            'current_player': 'player1',
+            'selected_cards': [],
+            'round': 1,
+            'max_rounds': 8,  # 8 pairs to find
+            'status': 'in_progress'
+        }
+
+    @staticmethod
+    def is_valid_move(move: int) -> bool:
+        """Check if the move is valid (card index)"""
+        return isinstance(move, int) and 0 <= move <= 15
+
+    @staticmethod
+    def process_move(game_state: Dict[str, Any], player: str, move: int) -> Dict[str, Any]:
+        """Process a player's card selection"""
+        if not MemoryCardGame.is_valid_move(move):
+            raise ValueError(f"Invalid card index: {move}")
+
+        game_state = game_state.copy()
+
+        # Check if card is already revealed or matched
+        if game_state['revealed'][move] or game_state['matched'][move]:
+            return game_state
+
+        # Reveal the card
+        game_state['revealed'][move] = True
+        game_state['selected_cards'].append(move)
+
+        # If two cards are selected, check for match
+        if len(game_state['selected_cards']) == 2:
+            card1_idx, card2_idx = game_state['selected_cards']
+            card1 = game_state['cards'][card1_idx]
+            card2 = game_state['cards'][card2_idx]
+
+            if card1 == card2:
+                # Match found!
+                game_state['matched'][card1_idx] = True
+                game_state['matched'][card2_idx] = True
+
+                # Award point to current player
+                if player == 'player1':
+                    game_state['player1_score'] += 1
+                else:
+                    game_state['player2_score'] += 1
+
+                # Check if game is complete
+                if all(game_state['matched']):
+                    game_state['status'] = 'completed'
+            else:
+                # No match, hide cards after a delay (handled by frontend)
+                game_state['revealed'][card1_idx] = False
+                game_state['revealed'][card2_idx] = False
+
+                # Switch players
+                game_state['current_player'] = 'player2' if player == 'player1' else 'player1'
+
+            # Reset selected cards
+            game_state['selected_cards'] = []
+
+        return game_state
+
+    @staticmethod
+    def is_game_over(game_state: Dict[str, Any]) -> bool:
+        """Check if the game is over"""
+        return game_state.get('status') == 'completed'
+
+    @staticmethod
+    def get_game_result(game_state: Dict[str, Any]) -> str:
+        """Determine the winner"""
+        if not MemoryCardGame.is_game_over(game_state):
+            return 'ongoing'
+
+        p1_score = game_state.get('player1_score', 0)
+        p2_score = game_state.get('player2_score', 0)
+
+        if p1_score > p2_score:
+            return 'player1_win'
+        elif p2_score > p1_score:
+            return 'player2_win'
+        else:
+            return 'draw'
+
+
 class GameEngine:
     """
     Main game engine that handles different game types
@@ -210,6 +525,9 @@ class GameEngine:
     GAME_CLASSES = {
         'rock_paper_scissors': RockPaperScissorsGame,
         'number_guessing': NumberGuessingGame,
+        'tic_tac_toe': TicTacToeGame,
+        'color_match': ColorMatchGame,
+        'memory_card': MemoryCardGame,
     }
     
     @staticmethod

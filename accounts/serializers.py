@@ -37,12 +37,37 @@ class UserCreateSerializer(BaseUserCreateSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    profile = UserProfileSerializer()
+    profile = UserProfileSerializer(read_only=True)
 
     class Meta:
         model = User
         fields = ['id', 'username', 'email', 'first_name', 'last_name', 'profile', 'date_joined', 'is_staff']
         read_only_fields = ['id', 'date_joined', 'is_staff']
+
+    def to_representation(self, instance):
+        """Handle missing profile gracefully"""
+        data = super().to_representation(instance)
+
+        # Ensure profile exists
+        if not hasattr(instance, 'profile'):
+            try:
+                from .models import UserProfile
+                UserProfile.objects.create(user=instance)
+                instance.refresh_from_db()
+            except Exception as e:
+                print(f"Error creating profile for {instance.username}: {e}")
+                # Return empty profile data if creation fails
+                data['profile'] = {
+                    'user_type': 'customer',
+                    'phone_number': None,
+                    'address': None,
+                    'city': None,
+                    'state': None,
+                    'country': None,
+                    'zip_code': None
+                }
+
+        return data
 
     def update(self, instance, validated_data):
         print(f"UserSerializer.update called with validated_data: {validated_data}")

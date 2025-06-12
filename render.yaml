@@ -7,6 +7,7 @@ services:
   - type: web
     name: pickmetrend-web
     env: python
+<<<<<<< HEAD
     rootDir: backend
     buildCommand: >
       pip install --upgrade pip &&
@@ -16,6 +17,10 @@ services:
       python manage.py migrate &&
       python manage.py setup_games &&
       gunicorn dropshipping_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+=======
+    buildCommand: chmod +x install_packages.sh && ./install_packages.sh && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate && python manage.py setup_games && gunicorn wsgi:application --bind 0.0.0.0:$PORT --workers 2 --timeout 120
+>>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
     envVars:
       - key: PYTHON_VERSION
         value: 3.11.0

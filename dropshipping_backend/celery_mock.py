@@ -1,58 +1,86 @@
 """
-Mock Celery implementation for development/testing without a message broker.
-This module provides dummy implementations of Celery functionality.
+Celery Mock Module
+==================
+
+This module provides a mock implementation of Celery for environments
+where Celery is not available or Redis is not configured.
+
+It allows the application to run without Celery by providing dummy
+implementations of Celery decorators and functions.
 """
 
-class DummyTask:
-    """A dummy task that executes the function immediately instead of queueing it."""
-    
-    def __init__(self, func):
-        self.func = func
-        self.__name__ = func.__name__
-    
-    def delay(self, *args, **kwargs):
-        """Execute the task immediately instead of queueing it."""
-        return self.func(*args, **kwargs)
-    
-    def apply_async(self, args=None, kwargs=None, **options):
-        """Execute the task immediately instead of queueing it."""
-        args = args or []
-        kwargs = kwargs or {}
-        return self.func(*args, **kwargs)
+import logging
 
-class DummyCelery:
-    """A dummy Celery app that executes tasks immediately."""
+logger = logging.getLogger(__name__)
+
+
+def shared_task(*args, **kwargs):
+    """
+    Mock implementation of Celery's shared_task decorator.
     
-    def __init__(self, name):
-        self.name = name
-        self.tasks = {}
+    This decorator does nothing and allows functions to be called
+    directly without going through Celery task queue.
+    """
+    def decorator(func):
+        def wrapper(*args, **kwargs):
+            # Log that we're running the task directly
+            logger.info(f"Running task directly (no Celery): {func.__name__}")
+            return func(*args, **kwargs)
+        
+        # Add delay method for compatibility
+        wrapper.delay = lambda *args, **kwargs: wrapper(*args, **kwargs)
+        wrapper.apply_async = lambda *args, **kwargs: wrapper(*args, **kwargs)
+        
+        return wrapper
+    
+    # Handle both @shared_task and @shared_task() usage
+    if len(args) == 1 and callable(args[0]):
+        return decorator(args[0])
+    else:
+        return decorator
+
+
+def task(*args, **kwargs):
+    """
+    Mock implementation of Celery's task decorator.
+    
+    This decorator does nothing and allows functions to be called
+    directly without going through Celery task queue.
+    """
+    return shared_task(*args, **kwargs)
+
+
+class MockCeleryApp:
+    """
+    Mock Celery application for environments without Celery.
+    """
+    
+    def __init__(self):
+        self.conf = MockCeleryConfig()
     
     def task(self, *args, **kwargs):
-        """Decorator that registers a function as a task."""
-        def decorator(func):
-            task = DummyTask(func)
-            self.tasks[func.__name__] = task
-            return task
-        
-        # Handle both @app.task and @app.task()
-        if len(args) == 1 and callable(args[0]):
-            return decorator(args[0])
-        return decorator
+        """Mock task decorator"""
+        return task(*args, **kwargs)
     
-    def send_task(self, name, args=None, kwargs=None, **options):
-        """Send a task by name."""
-        args = args or []
-        kwargs = kwargs or {}
-        if name in self.tasks:
-            return self.tasks[name].delay(*args, **kwargs)
-        return None
+    def autodiscover_tasks(self, *args, **kwargs):
+        """Mock autodiscover_tasks - does nothing"""
+        logger.info("Mock Celery: autodiscover_tasks called (no-op)")
+        pass
+
+
+class MockCeleryConfig:
+    """
+    Mock Celery configuration object.
+    """
     
-    def autodiscover_tasks(self, packages=None):
-        """Mock autodiscover_tasks."""
-        return self
+    def update(self, *args, **kwargs):
+        """Mock config update - does nothing"""
+        logger.info("Mock Celery: config update called (no-op)")
+        pass
 
-# Create a dummy Celery instance
-app = DummyCelery('dropshipping_backend')
 
-# For compatibility with code that imports these from celery
-shared_task = app.task
+# Create a mock Celery app instance
+app = MockCeleryApp()
+
+# Export commonly used Celery functions
+__all__ = ['shared_task', 'task', 'app']
