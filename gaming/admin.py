@@ -1,5 +1,5 @@
 from django.contrib import admin
-from .models import GameType, Battle, GameMove, PlayerStats
+from .models import GameType, Battle, GameMove, PlayerStats, SpinWheelReward, SpinWheelHistory, ScratchCard, SpinWheelSettings
 
 
 @admin.register(GameType)
@@ -66,3 +66,34 @@ class PlayerStatsAdmin(admin.ModelAdmin):
             'fields': ('total_play_time', 'created_at', 'updated_at')
         }),
     )
+
+
+# Spin Wheel Admin
+@admin.register(SpinWheelReward)
+class SpinWheelRewardAdmin(admin.ModelAdmin):
+    list_display = ['name', 'reward_type', 'value', 'probability', 'is_active', 'created_at']
+    list_filter = ['reward_type', 'is_active', 'created_at']
+    search_fields = ['name']
+    readonly_fields = ['id', 'created_at']
+
+
+@admin.register(SpinWheelHistory)
+class SpinWheelHistoryAdmin(admin.ModelAdmin):
+    list_display = ['user', 'reward', 'spin_timestamp', 'reward_claimed', 'scratch_card_revealed']
+    list_filter = ['reward_claimed', 'scratch_card_revealed', 'spin_timestamp', 'reward__reward_type']
+    search_fields = ['user__username', 'reward__name']
+    readonly_fields = ['id', 'spin_timestamp', 'reward_claimed_at']
+
+
+@admin.register(ScratchCard)
+class ScratchCardAdmin(admin.ModelAdmin):
+    list_display = ['spin_history', 'card_type', 'revealed', 'revealed_at', 'created_at']
+    list_filter = ['card_type', 'revealed', 'created_at']
+    search_fields = ['spin_history__user__username']
+    readonly_fields = ['id', 'created_at', 'revealed_at']
+
+
+@admin.register(SpinWheelSettings)
+class SpinWheelSettingsAdmin(admin.ModelAdmin):
+    list_display = ['cooldown_hours', 'wheel_segments', 'is_active', 'maintenance_mode', 'updated_at']
+    readonly_fields = ['id', 'created_at', 'updated_at']

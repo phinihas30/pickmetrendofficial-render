@@ -7,6 +7,7 @@ services:
   - type: web
     name: pickmetrend-web
     env: python
+    rootDir: backend
     buildCommand: >
       pip install --upgrade pip &&
       pip install -r requirements.txt &&

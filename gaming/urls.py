@@ -1,6 +1,7 @@
 from django.urls import path
 from . import views
 from . import tic_tac_toe_api
+from . import spin_wheel_api
 
 urlpatterns = [
     # Game types
@@ -27,4 +28,10 @@ urlpatterns = [
     path('tic-tac-toe/start/', tic_tac_toe_api.start_tic_tac_toe_game, name='tic-tac-toe-start'),
     path('tic-tac-toe/complete/', tic_tac_toe_api.complete_tic_tac_toe_game, name='tic-tac-toe-complete'),
     path('tic-tac-toe/stats/', tic_tac_toe_api.get_tic_tac_toe_stats, name='tic-tac-toe-stats'),
+
+    # Spin Wheel API endpoints
+    path('spin-wheel/status/', spin_wheel_api.spin_wheel_status, name='spin-wheel-status'),
+    path('spin-wheel/spin/', spin_wheel_api.spin_wheel, name='spin-wheel-spin'),
+    path('spin-wheel/reveal-scratch/', spin_wheel_api.reveal_scratch_card, name='spin-wheel-reveal-scratch'),
+    path('spin-wheel/history/', spin_wheel_api.spin_history, name='spin-wheel-history'),
 ]

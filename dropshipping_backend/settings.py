@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/5.0/ref/settings/
 
 from pathlib import Path
 import os
+import sys
 from datetime import timedelta
 
 # Try to import dj_database_url, but don't fail if it's not installed
@@ -36,6 +37,19 @@ except ImportError:
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Handle monorepo structure - ensure we can find Django apps
+# Add the backend directory to Python path if not already there
+backend_dir = str(BASE_DIR)
+if backend_dir not in sys.path:
+    sys.path.insert(0, backend_dir)
+    print(f"Added backend directory to Python path: {backend_dir}")
+
+# Also add the parent directory (repository root) to path for compatibility
+repo_root = str(BASE_DIR.parent)
+if repo_root not in sys.path:
+    sys.path.insert(0, repo_root)
+    print(f"Added repository root to Python path: {repo_root}")
 
 
 # Quick-start development settings - unsuitable for production
@@ -350,7 +364,8 @@ CORS_ALLOWED_ORIGINS = [
     "https://*.elasticbeanstalk.com",
     "https://*.amazonaws.com",
     "https://*.onrender.com",
-    "https://pickmetrend-frontend.onrender.com"
+    "https://pickmetrend-frontend.onrender.com",
+    "https://pickmetrend-frontend-render.onrender.com"
 ]
 
 # In development, allow all origins
@@ -480,10 +495,15 @@ def get_redis_connection():
 REDIS_AVAILABLE = False
 if not DEBUG:  # Only try Redis in production
     try:
-        r = get_redis_connection()
-        r.ping()
-        REDIS_AVAILABLE = True
-        print("✅ Redis connection successful (Upstash)")
+        # Validate Redis URL format first
+        if REDIS_URL and ('redis://' in REDIS_URL or 'rediss://' in REDIS_URL):
+            r = get_redis_connection()
+            r.ping()
+            REDIS_AVAILABLE = True
+            print("✅ Redis connection successful (Upstash)")
+        else:
+            print(f"❌ Invalid Redis URL format: {REDIS_URL}")
+            print("Using dummy Celery")
     except Exception as e:
         print(f"❌ Redis connection failed: {e}")
         print("Using dummy Celery")
@@ -586,7 +606,7 @@ DEFAULT_FROM_EMAIL = 'PickMeTrend <support@pickmetrend.com>'  # This format work
 
 # Gaming system settings
 GAMING_SETTINGS = {
-    'AI_BOT_DIFFICULTY': 'hard',  # Options: 'easy', 'medium', 'hard'
+    'AI_BOT_DIFFICULTY': 'medium',  # Options: 'easy', 'medium', 'hard'
     'TOKEN_REWARD_WIN': 100,
     'TOKEN_REWARD_DRAW': 50,
     'TOKEN_REWARD_PARTICIPATION': 10,
