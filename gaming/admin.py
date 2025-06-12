@@ -1,6 +1,5 @@
 from django.contrib import admin
-from .models import GameType, Battle, GameMove, PlayerStats
-from .spin_wheel_models import SpinWheelReward, SpinWheelHistory, ScratchCard, SpinWheelSettings
+from .models import GameType, Battle, GameMove, PlayerStats, SpinWheelReward, SpinWheelHistory, ScratchCard, SpinWheelSettings
 
 
 @admin.register(GameType)

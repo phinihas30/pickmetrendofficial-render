@@ -9,10 +9,10 @@ import random
 import json
 import logging
 
-from .spin_wheel_models import (
-    SpinWheelReward, 
-    SpinWheelHistory, 
-    ScratchCard, 
+from .models import (
+    SpinWheelReward,
+    SpinWheelHistory,
+    ScratchCard,
     SpinWheelSettings
 )
 from wallet.models import Wallet

@@ -1,5 +1,5 @@
 from django.core.management.base import BaseCommand
-from gaming.spin_wheel_models import SpinWheelReward, SpinWheelSettings
+from gaming.models import SpinWheelReward, SpinWheelSettings
 
 
 class Command(BaseCommand):
