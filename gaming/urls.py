@@ -1,9 +1,5 @@
 from django.urls import path
 from . import views
-<<<<<<< HEAD
-from . import tic_tac_toe_api
-=======
-
 from . import color_match_api
 from . import memory_card_api
 from . import session_api
@@ -11,7 +7,6 @@ from . import new_tic_tac_toe_api
 from . import rock_paper_scissors_api
 from . import number_guessing_api
 from . import ludo_api
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
 from . import spin_wheel_api
 
 urlpatterns = [
@@ -46,13 +41,6 @@ urlpatterns = [
     path('session/cleanup/', session_api.cleanup_abandoned_sessions, name='session-cleanup'),
 
     # Tic Tac Toe API endpoints
-<<<<<<< HEAD
-    path('tic-tac-toe/start/', tic_tac_toe_api.start_tic_tac_toe_game, name='tic-tac-toe-start'),
-    path('tic-tac-toe/complete/', tic_tac_toe_api.complete_tic_tac_toe_game, name='tic-tac-toe-complete'),
-    path('tic-tac-toe/stats/', tic_tac_toe_api.get_tic_tac_toe_stats, name='tic-tac-toe-stats'),
-
-    # Spin Wheel API endpoints
-=======
     path('tic-tac-toe/start/', new_tic_tac_toe_api.start_tic_tac_toe_game, name='tic-tac-toe-start'),
     path('tic-tac-toe/complete/', new_tic_tac_toe_api.complete_tic_tac_toe_game, name='tic-tac-toe-complete'),
     path('tic-tac-toe/forfeit/', new_tic_tac_toe_api.forfeit_tic_tac_toe_game, name='tic-tac-toe-forfeit'),
@@ -96,8 +84,7 @@ urlpatterns = [
     path('ludo/complete/', ludo_api.complete_ludo_game, name='ludo-complete'),
     path('ludo/forfeit/', ludo_api.forfeit_ludo_game, name='ludo-forfeit'),
 
-    # Spin Wheel API
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
+    # Spin Wheel API endpoints
     path('spin-wheel/status/', spin_wheel_api.spin_wheel_status, name='spin-wheel-status'),
     path('spin-wheel/spin/', spin_wheel_api.spin_wheel, name='spin-wheel-spin'),
     path('spin-wheel/reveal-scratch/', spin_wheel_api.reveal_scratch_card, name='spin-wheel-reveal-scratch'),

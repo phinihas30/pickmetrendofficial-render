@@ -232,8 +232,6 @@ def save_player_stats(sender, instance, **kwargs):
         instance.gaming_stats.save()
 
 
-<<<<<<< HEAD
-=======
 class GameSession(models.Model):
     """Track individual game sessions with comprehensive token management"""
 
@@ -367,7 +365,6 @@ class GameSession(models.Model):
         return self.status == 'pending_replay' and self.result == 'draw'
 
 
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
 # ============================================================================
 # SPIN WHEEL MODELS
 # ============================================================================
@@ -462,7 +459,6 @@ class SpinWheelHistory(models.Model):
 
         # Next spin available at midnight of next day
         next_day = last_spin.date() + timedelta(days=1)
-<<<<<<< HEAD
         next_midnight = timezone.datetime.combine(next_day, timezone.datetime.min.time())
 
         # Make timezone aware
@@ -470,9 +466,6 @@ class SpinWheelHistory(models.Model):
             next_midnight = timezone.make_aware(next_midnight)
 
         return next_midnight
-=======
-        return timezone.datetime.combine(next_day, timezone.datetime.min.time())
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
 
 
 class ScratchCard(models.Model):
@@ -521,11 +514,7 @@ class ScratchCard(models.Model):
         """
         Process the hidden reward (tokens, discounts, etc.)
         """
-<<<<<<< HEAD
         from wallet.models import Wallet
-=======
-        from wallet.models import Wallet, WalletTransaction
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
 
         reward_data = self.hidden_reward
         user = self.spin_history.user
@@ -602,7 +591,6 @@ class SpinWheelSettings(models.Model):
         """
         Get current spin wheel settings (singleton pattern)
         """
-<<<<<<< HEAD
         # Try to get existing settings first
         settings = cls.objects.first()
         if settings:
@@ -617,18 +605,5 @@ class SpinWheelSettings(models.Model):
             max_token_reward=50,
             scratch_card_probability=0.2,
             is_active=True,
-=======
-        settings, created = cls.objects.get_or_create(
-            id='00000000-0000-0000-0000-000000000001',
-            defaults={
-                'cooldown_hours': 24,
-                'wheel_segments': 8,
-                'animation_duration': 3000,
-                'min_token_reward': 1,
-                'max_token_reward': 50,
-                'scratch_card_probability': 0.2,
-                'is_active': True,
-            }
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
         )
         return settings
