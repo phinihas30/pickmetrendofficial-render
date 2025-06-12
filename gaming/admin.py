@@ -76,8 +76,6 @@ class SpinWheelRewardAdmin(admin.ModelAdmin):
     search_fields = ['name']
     readonly_fields = ['id', 'created_at']
 
-<<<<<<< HEAD
-=======
     fieldsets = (
         ('Reward Information', {
             'fields': ('name', 'reward_type', 'value', 'probability', 'is_active')
@@ -91,8 +89,6 @@ class SpinWheelRewardAdmin(admin.ModelAdmin):
         }),
     )
 
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
-
 @admin.register(SpinWheelHistory)
 class SpinWheelHistoryAdmin(admin.ModelAdmin):
     list_display = ['user', 'reward', 'spin_timestamp', 'reward_claimed', 'scratch_card_revealed']
@@ -100,8 +96,6 @@ class SpinWheelHistoryAdmin(admin.ModelAdmin):
     search_fields = ['user__username', 'reward__name']
     readonly_fields = ['id', 'spin_timestamp', 'reward_claimed_at']
 
-<<<<<<< HEAD
-=======
     fieldsets = (
         ('Spin Information', {
             'fields': ('user', 'reward', 'spin_timestamp')
@@ -119,8 +113,6 @@ class SpinWheelHistoryAdmin(admin.ModelAdmin):
         }),
     )
 
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
-
 @admin.register(ScratchCard)
 class ScratchCardAdmin(admin.ModelAdmin):
     list_display = ['spin_history', 'card_type', 'revealed', 'revealed_at', 'created_at']
@@ -128,8 +120,6 @@ class ScratchCardAdmin(admin.ModelAdmin):
     search_fields = ['spin_history__user__username']
     readonly_fields = ['id', 'created_at', 'revealed_at']
 
-<<<<<<< HEAD
-=======
     fieldsets = (
         ('Card Information', {
             'fields': ('spin_history', 'card_type', 'card_design')
@@ -143,14 +133,10 @@ class ScratchCardAdmin(admin.ModelAdmin):
         }),
     )
 
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
-
 @admin.register(SpinWheelSettings)
 class SpinWheelSettingsAdmin(admin.ModelAdmin):
     list_display = ['cooldown_hours', 'wheel_segments', 'is_active', 'maintenance_mode', 'updated_at']
     readonly_fields = ['id', 'created_at', 'updated_at']
-<<<<<<< HEAD
-=======
 
     fieldsets = (
         ('Basic Settings', {
@@ -166,4 +152,3 @@ class SpinWheelSettingsAdmin(admin.ModelAdmin):
             'fields': ('id', 'created_at', 'updated_at')
         }),
     )
->>>>>>> 7aa4f7250f95f69447972ff6270d93ab74c0f6c5
