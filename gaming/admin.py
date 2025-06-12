@@ -1,5 +1,6 @@
 from django.contrib import admin
 from .models import GameType, Battle, GameMove, PlayerStats
+from .spin_wheel_models import SpinWheelReward, SpinWheelHistory, ScratchCard, SpinWheelSettings
 
 
 @admin.register(GameType)
@@ -64,5 +65,94 @@ class PlayerStatsAdmin(admin.ModelAdmin):
         }),
         ('Time', {
             'fields': ('total_play_time', 'created_at', 'updated_at')
+        }),
+    )
+
+
+# Spin Wheel Admin
+@admin.register(SpinWheelReward)
+class SpinWheelRewardAdmin(admin.ModelAdmin):
+    list_display = ['name', 'reward_type', 'value', 'probability', 'is_active', 'created_at']
+    list_filter = ['reward_type', 'is_active', 'created_at']
+    search_fields = ['name']
+    readonly_fields = ['id', 'created_at']
+
+    fieldsets = (
+        ('Reward Information', {
+            'fields': ('name', 'reward_type', 'value', 'probability', 'is_active')
+        }),
+        ('Configuration', {
+            'fields': ('extra_data',),
+            'classes': ('collapse',)
+        }),
+        ('Metadata', {
+            'fields': ('id', 'created_at')
+        }),
+    )
+
+
+@admin.register(SpinWheelHistory)
+class SpinWheelHistoryAdmin(admin.ModelAdmin):
+    list_display = ['user', 'reward', 'spin_timestamp', 'reward_claimed', 'scratch_card_revealed']
+    list_filter = ['reward_claimed', 'scratch_card_revealed', 'spin_timestamp', 'reward__reward_type']
+    search_fields = ['user__username', 'reward__name']
+    readonly_fields = ['id', 'spin_timestamp', 'reward_claimed_at']
+
+    fieldsets = (
+        ('Spin Information', {
+            'fields': ('user', 'reward', 'spin_timestamp')
+        }),
+        ('Status', {
+            'fields': ('reward_claimed', 'reward_claimed_at', 'scratch_card_revealed')
+        }),
+        ('Tracking', {
+            'fields': ('ip_address', 'user_agent'),
+            'classes': ('collapse',)
+        }),
+        ('Scratch Card Data', {
+            'fields': ('scratch_card_data',),
+            'classes': ('collapse',)
+        }),
+    )
+
+
+@admin.register(ScratchCard)
+class ScratchCardAdmin(admin.ModelAdmin):
+    list_display = ['spin_history', 'card_type', 'revealed', 'revealed_at', 'created_at']
+    list_filter = ['card_type', 'revealed', 'created_at']
+    search_fields = ['spin_history__user__username']
+    readonly_fields = ['id', 'created_at', 'revealed_at']
+
+    fieldsets = (
+        ('Card Information', {
+            'fields': ('spin_history', 'card_type', 'card_design')
+        }),
+        ('Reward', {
+            'fields': ('hidden_reward', 'revealed', 'revealed_at')
+        }),
+        ('Configuration', {
+            'fields': ('scratch_areas',),
+            'classes': ('collapse',)
+        }),
+    )
+
+
+@admin.register(SpinWheelSettings)
+class SpinWheelSettingsAdmin(admin.ModelAdmin):
+    list_display = ['cooldown_hours', 'wheel_segments', 'is_active', 'maintenance_mode', 'updated_at']
+    readonly_fields = ['id', 'created_at', 'updated_at']
+
+    fieldsets = (
+        ('Basic Settings', {
+            'fields': ('cooldown_hours', 'wheel_segments', 'animation_duration')
+        }),
+        ('Reward Settings', {
+            'fields': ('min_token_reward', 'max_token_reward', 'scratch_card_probability')
+        }),
+        ('Feature Control', {
+            'fields': ('is_active', 'maintenance_mode', 'maintenance_message')
+        }),
+        ('Metadata', {
+            'fields': ('id', 'created_at', 'updated_at')
         }),
     )
