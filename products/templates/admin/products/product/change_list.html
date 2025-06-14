@@ -3,6 +3,11 @@
 
 {% block object-tools-items %}
     <li>
+        <a href="{% url 'export_products_gmc' %}" class="addlink" style="background-color: #ff6b35; border-color: #ff6b35;">
+            {% trans 'Export for Google Merchant Center' %}
+        </a>
+    </li>
+    <li>
         <a href="{% url 'admin:sync-products' %}?quick=true" class="addlink" style="background-color: #28a745; border-color: #28a745;">
             {% trans 'Quick Sync (2 products)' %}
         </a>

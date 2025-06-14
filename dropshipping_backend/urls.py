@@ -25,6 +25,7 @@ from rest_framework.permissions import AllowAny
 from orders import views as orders_views
 from printify.health_check import printify_health_check, printify_detailed_status
 from products import debug_views
+from products.views import export_products_csv
 
 def home_view(request):
     """Simple view to handle the root URL"""
@@ -104,6 +105,9 @@ urlpatterns = [
     # API endpoints
     path('api/', APIRootView.as_view(), name='api-root'),
     path('admin/', admin.site.urls),
+
+    # Admin export functionality
+    path('admin/export-products-gmc/', export_products_csv, name='export_products_gmc'),
 
     # Custom authentication endpoints (MUST come before Djoser)
     path('api/auth/', include('accounts.urls')),

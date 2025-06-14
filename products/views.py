@@ -13,11 +13,15 @@ from .serializers import (
     ReviewSerializer
 )
 from django.contrib.auth.decorators import login_required, user_passes_test
+from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib import messages
 from django.utils.text import slugify
 from django.urls import reverse
+from django.http import HttpResponse
+from django.conf import settings
 import csv
 import io
+from urllib.parse import urljoin
 
 
 class IsAdminOrReadOnly(permissions.BasePermission):
@@ -260,3 +264,90 @@ def upload_csv_view(request):
             return redirect('upload_csv')
 
     return render(request, 'products/upload_csv.html')
+
+
+@staff_member_required
+def export_products_csv(request):
+    """
+    Export all products to CSV format for Google Merchant Center
+    """
+    # Create the HttpResponse object with CSV header
+    response = HttpResponse(content_type='text/csv')
+    response['Content-Disposition'] = 'attachment; filename="gmc_products.csv"'
+
+    # Create CSV writer
+    writer = csv.writer(response)
+
+    # Write the header row (Google Merchant Center required fields)
+    writer.writerow([
+        'id',
+        'title',
+        'description',
+        'link',
+        'image_link',
+        'availability',
+        'price',
+        'brand',
+        'condition'
+    ])
+
+    # Get all active products
+    products = Product.objects.filter(is_active=True).prefetch_related('images')
+
+    # Base URL for product links
+    base_url = 'https://www.pickmetrend.com'
+
+    for product in products:
+        # Prepare product data for Google Merchant Center
+
+        # ID - use the product UUID
+        product_id = str(product.id)
+
+        # Title - product name
+        title = product.name
+
+        # Description - limit to 5000 characters as per Google requirements
+        description = product.description[:5000] if product.description else ''
+
+        # Link - full URL to product page
+        link = urljoin(base_url, f'/product/{product.slug}')
+
+        # Image link - get the main product image URL
+        image_link = ''
+        if product.main_image:
+            # If it's already a full URL, use it as is
+            if product.main_image.startswith(('http://', 'https://')):
+                image_link = product.main_image
+            else:
+                # Make it a full URL
+                image_link = urljoin(base_url, product.main_image)
+
+        # Availability - based on stock
+        if product.stock > 0:
+            availability = 'in stock'
+        else:
+            availability = 'out of stock'
+
+        # Price - format with currency
+        price = f"{product.price} INR"
+
+        # Brand - always PickMeTrend
+        brand = 'PickMeTrend'
+
+        # Condition - always new
+        condition = 'new'
+
+        # Write the product row
+        writer.writerow([
+            product_id,
+            title,
+            description,
+            link,
+            image_link,
+            availability,
+            price,
+            brand,
+            condition
+        ])
+
+    return response
