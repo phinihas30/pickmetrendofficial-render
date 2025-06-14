@@ -107,7 +107,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     # Admin export functionality
-    path('admin/export-products-gmc/', export_products_csv, name='export_products_gmc'),
+    path('export/products-gmc/', export_products_csv, name='export_products_gmc'),
 
     # Custom authentication endpoints (MUST come before Djoser)
     path('api/auth/', include('accounts.urls')),
