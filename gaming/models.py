@@ -315,9 +315,9 @@ class GameSession(models.Model):
             self.net_token_change = -3  # -1 - 2 (participation)
             self.status = 'completed'
         elif result == 'draw':
-            self.tokens_awarded = 0
-            self.net_token_change = -2  # Only participation fee lost
-            self.status = 'pending_replay'  # User must replay
+            self.tokens_awarded = 2
+            self.net_token_change = 0  # 2 tokens awarded - 2 participation = 0 net
+            self.status = 'completed'  # Draw is completed, not pending
         elif result == 'forfeit':
             self.tokens_awarded = 0
             self.net_token_change = -2  # Only participation fee lost
@@ -329,28 +329,57 @@ class GameSession(models.Model):
 
         self.save()
 
-        # Update user's wallet (except for draws - no token change)
-        if result != 'draw':
-            try:
-                wallet = Wallet.objects.get(user=self.user)
-                if result == 'win':
-                    wallet.add_tokens(
-                        amount=5,
-                        transaction_type='game_win',
-                        description=f"Won {self.get_game_type_display()} game"
+        # Update user's wallet based on result
+        try:
+            wallet = Wallet.objects.get(user=self.user)
+            if result == 'win':
+                wallet.add_tokens(
+                    amount=5,
+                    transaction_type='game_win',
+                    description=f"Won {self.get_game_type_display()} game"
+                )
+            elif result == 'draw':
+                wallet.add_tokens(
+                    amount=2,
+                    transaction_type='game_draw',
+                    description=f"Draw in {self.get_game_type_display()} game"
+                )
+            elif result == 'loss':
+                if wallet.balance >= 1:
+                    wallet.spend_tokens(
+                        amount=1,
+                        transaction_type='game_loss',
+                        description=f"Lost {self.get_game_type_display()} game"
                     )
-                elif result == 'loss':
-                    if wallet.balance >= 1:
-                        wallet.spend_tokens(
-                            amount=1,
-                            transaction_type='game_loss',
-                            description=f"Lost {self.get_game_type_display()} game"
-                        )
-                # Forfeit doesn't change tokens beyond participation fee
-            except Wallet.DoesNotExist:
-                pass
+            # Forfeit doesn't change tokens beyond participation fee
+        except Wallet.DoesNotExist:
+            pass
+
+        # Update PlayerStats for all game results (including draws)
+        self._update_player_stats(result)
 
         return self.net_token_change
+
+    def _update_player_stats(self, result):
+        """Update player statistics after game completion"""
+        try:
+            # Get or create player stats
+            stats, created = PlayerStats.objects.get_or_create(user=self.user)
+
+            # Calculate tokens earned for stats (net change)
+            tokens_earned = self.net_token_change if self.net_token_change > 0 else 0
+
+            # Calculate game duration
+            battle_duration = None
+            if self.started_at and self.completed_at:
+                battle_duration = self.completed_at - self.started_at
+
+            # Update stats based on result
+            stats.update_stats(result, tokens_earned, battle_duration)
+
+        except Exception as e:
+            # Log error but don't fail the game completion
+            print(f"Error updating player stats: {e}")
 
     def forfeit_session(self):
         """Mark session as forfeited"""
@@ -459,13 +488,7 @@ class SpinWheelHistory(models.Model):
 
         # Next spin available at midnight of next day
         next_day = last_spin.date() + timedelta(days=1)
-        next_midnight = timezone.datetime.combine(next_day, timezone.datetime.min.time())
-
-        # Make timezone aware
-        if timezone.is_naive(next_midnight):
-            next_midnight = timezone.make_aware(next_midnight)
-
-        return next_midnight
+        return timezone.datetime.combine(next_day, timezone.datetime.min.time())
 
 
 class ScratchCard(models.Model):
@@ -514,7 +537,7 @@ class ScratchCard(models.Model):
         """
         Process the hidden reward (tokens, discounts, etc.)
         """
-        from wallet.models import Wallet
+        from wallet.models import Wallet, WalletTransaction
 
         reward_data = self.hidden_reward
         user = self.spin_history.user
@@ -591,19 +614,16 @@ class SpinWheelSettings(models.Model):
         """
         Get current spin wheel settings (singleton pattern)
         """
-        # Try to get existing settings first
-        settings = cls.objects.first()
-        if settings:
-            return settings
-
-        # Create default settings if none exist
-        settings = cls.objects.create(
-            cooldown_hours=24,
-            wheel_segments=8,
-            animation_duration=3000,
-            min_token_reward=1,
-            max_token_reward=50,
-            scratch_card_probability=0.2,
-            is_active=True,
+        settings, created = cls.objects.get_or_create(
+            id='00000000-0000-0000-0000-000000000001',
+            defaults={
+                'cooldown_hours': 24,
+                'wheel_segments': 8,
+                'animation_duration': 3000,
+                'min_token_reward': 1,
+                'max_token_reward': 50,
+                'scratch_card_probability': 0.2,
+                'is_active': True,
+            }
         )
         return settings
