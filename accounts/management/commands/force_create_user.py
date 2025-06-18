@@ -6,9 +6,9 @@ class Command(BaseCommand):
     help = 'Create a superuser with predefined credentials'
 
     def handle(self, *args, **options):
-        username = 'admin'
-        email = 'admin@pickmetrend.com'
-        password = 'admin123456'
+        username = 'phinihas'
+        email = 'phinnu@gmail.com'
+        password = '15Sixteen@'
         
         try:
             # Check if user already exists
