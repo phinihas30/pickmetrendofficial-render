@@ -66,6 +66,7 @@ ALLOWED_HOSTS = [
     '127.0.0.1',
     'testserver',  # For testing
     '.onrender.com',
+    '.up.railway.app',  # Railway domains
     'pickmetrend.com',
     'www.pickmetrend.com',
     '*.pickmetrend.com',
