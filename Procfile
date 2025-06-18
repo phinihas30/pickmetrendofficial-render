@@ -1,1 +1,1 @@
-web: python manage.py migrate && python manage.py collectstatic --noinput && python setup_superuser.py && gunicorn dropshipping_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 
+web: gunicorn dropshipping_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2 
