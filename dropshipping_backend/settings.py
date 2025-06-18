@@ -157,7 +157,7 @@ TEMPLATES = [
     },
 ]
 
-WSGI_APPLICATION = 'dropshipping_backend.wsgi.application'
+WSGI_APPLICATION = 'wsgi.application'
 
 
 # Database

@@ -18,7 +18,7 @@ from django.contrib import admin
 from django.urls import path, include
 from django.conf import settings
 from django.conf.urls.static import static
-from django.http import HttpResponse
+from django.http import HttpResponse, JsonResponse
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from rest_framework.permissions import AllowAny
@@ -26,6 +26,13 @@ from orders import views as orders_views
 from printify.health_check import printify_health_check, printify_detailed_status
 from products import debug_views
 from products.views import export_products_csv
+
+def health_check(request):
+    """Health check endpoint for Fly.io"""
+    return JsonResponse({
+        "status": "healthy",
+        "message": "PickMeTrend API is running"
+    })
 
 def home_view(request):
     """Simple view to handle the root URL"""
@@ -99,6 +106,9 @@ class APIRootView(APIView):
         })
 
 urlpatterns = [
+    # Health check endpoint for Fly.io
+    path('health/', health_check, name='health_check'),
+    
     # Root URL - simple welcome page
     path('', home_view, name='home'),
 

@@ -10,33 +10,6 @@ class Migration(migrations.Migration):
     ]
 
     operations = [
-        # Use RunSQL to ensure the table structure is correct
-        migrations.RunSQL(
-            # Forward SQL - ensure the table has the correct structure
-            """
-            -- Ensure image_url column exists
-            DO $$
-            BEGIN
-                IF NOT EXISTS (
-                    SELECT 1 FROM information_schema.columns 
-                    WHERE table_name = 'products_productimage' 
-                    AND column_name = 'image_url'
-                ) THEN
-                    ALTER TABLE products_productimage ADD COLUMN image_url VARCHAR(200);
-                END IF;
-            END $$;
-            
-            -- Ensure image column allows NULL
-            ALTER TABLE products_productimage ALTER COLUMN image DROP NOT NULL;
-            """,
-            
-            # Reverse SQL - for rollback (optional)
-            """
-            -- This is a no-op for safety
-            SELECT 1;
-            """
-        ),
-        
         # Ensure the model fields are correctly defined
         migrations.AlterField(
             model_name='productimage',
