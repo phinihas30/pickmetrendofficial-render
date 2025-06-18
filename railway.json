@@ -4,8 +4,6 @@
     "builder": "NIXPACKS"
   },
   "deploy": {
-    "startCommand": "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn dropshipping_backend.wsgi:application --bind 0.0.0.0:$PORT",
-    "healthcheckPath": "/health/",
-    "healthcheckTimeout": 300
+    "startCommand": "python manage.py migrate && python manage.py collectstatic --noinput && gunicorn dropshipping_backend.wsgi:application --bind 0.0.0.0:$PORT"
   }
 } 
