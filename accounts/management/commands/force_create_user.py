@@ -1,27 +1,46 @@
 from django.core.management.base import BaseCommand
 from django.contrib.auth.models import User
+from django.db import IntegrityError
 
 class Command(BaseCommand):
-    help = 'Force create the phinihas superuser account'
+    help = 'Create a superuser with predefined credentials'
 
     def handle(self, *args, **options):
-        # Delete all existing users
-        User.objects.all().delete()
-        self.stdout.write('Deleted all existing users')
+        username = 'admin'
+        email = 'admin@pickmetrend.com'
+        password = 'admin123456'
         
-        # Create your specific user
-        user = User.objects.create_superuser(
-            username='phinihas',
-            email='phinihas@pickmetrend.com',
-            password='15Sixteen@'
-        )
-        user.is_staff = True
-        user.is_superuser = True
-        user.is_active = True
-        user.save()
-        
-        self.stdout.write(self.style.SUCCESS(f'Created superuser: {user.username}'))
-        self.stdout.write(f'is_staff: {user.is_staff}')
-        self.stdout.write(f'is_superuser: {user.is_superuser}')
-        self.stdout.write(f'is_active: {user.is_active}')
-        self.stdout.write(self.style.SUCCESS('User creation completed!'))
+        try:
+            # Check if user already exists
+            if User.objects.filter(username=username).exists():
+                self.stdout.write(
+                    self.style.WARNING(f'User "{username}" already exists. Skipping creation.')
+                )
+                return
+            
+            # Create superuser
+            user = User.objects.create_superuser(
+                username=username,
+                email=email,
+                password=password
+            )
+            
+            self.stdout.write(
+                self.style.SUCCESS(
+                    f'Successfully created superuser "{username}" with email "{email}"'
+                )
+            )
+            self.stdout.write(
+                self.style.WARNING(
+                    f'Password: {password} - Please change this password after first login!'
+                )
+            )
+            
+        except IntegrityError as e:
+            self.stdout.write(
+                self.style.ERROR(f'Error creating superuser: {e}')
+            )
+        except Exception as e:
+            self.stdout.write(
+                self.style.ERROR(f'Unexpected error: {e}')
+            )
