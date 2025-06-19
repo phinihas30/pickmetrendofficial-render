@@ -101,4 +101,11 @@ celerybeat-schedule
 # mypy
 .mypy_cache/
 .dmypy.json
-dmypy.json 
+dmypy.json
+
+# Custom ignored files
+userinput.py
+.curcor/
+create_superuser.py
+/package-lock.json
+/src/App.tsx 
