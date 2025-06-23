@@ -222,11 +222,19 @@ class ProductDetailSerializer(serializers.ModelSerializer):
 
 
 class ProductCreateUpdateSerializer(serializers.ModelSerializer):
+    categories = serializers.PrimaryKeyRelatedField(
+        queryset=Category.objects.all(),
+        many=True,
+        required=False
+    )
+
     class Meta:
         model = Product
         fields = [
             'name', 'description', 'price', 'compare_price',
-            'stock', 'categories', 'is_featured', 'is_active'
+            'stock', 'categories', 'is_featured', 'is_active',
+            'allow_token_discount', 'token_discount_percentage',
+            'token_discount_max_amount'
         ]
 
     def validate(self, data):
@@ -234,4 +242,31 @@ class ProductCreateUpdateSerializer(serializers.ModelSerializer):
         if 'compare_price' in data and data['compare_price'] is not None:
             if data['compare_price'] <= data.get('price', 0):
                 data['compare_price'] = None
+
+        # Validate token discount settings
+        if data.get('allow_token_discount'):
+            if 'token_discount_percentage' not in data:
+                data['token_discount_percentage'] = 20  # Default value
+            elif not (1 <= data['token_discount_percentage'] <= 100):
+                raise serializers.ValidationError({
+                    'token_discount_percentage': 'Must be between 1 and 100'
+                })
+
         return data
+
+    def create(self, validated_data):
+        categories = validated_data.pop('categories', [])
+        product = Product.objects.create(**validated_data)
+        product.categories.set(categories)
+        return product
+
+    def update(self, instance, validated_data):
+        categories = validated_data.pop('categories', None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        instance.save()
+        
+        if categories is not None:
+            instance.categories.set(categories)
+        
+        return instance

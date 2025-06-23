@@ -22,6 +22,11 @@ from django.conf import settings
 import csv
 import io
 from urllib.parse import urljoin
+from django.db import transaction
+from django.core.exceptions import ValidationError
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class IsAdminOrReadOnly(permissions.BasePermission):
@@ -75,21 +80,62 @@ class ProductViewSet(viewsets.ModelViewSet):
         context = super().get_serializer_context()
         return context
 
+    @transaction.atomic
+    def create(self, request, *args, **kwargs):
+        try:
+            return super().create(request, *args, **kwargs)
+        except ValidationError as e:
+            logger.error(f"Validation error creating product: {str(e)}")
+            return Response(
+                {'detail': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        except Exception as e:
+            logger.error(f"Error creating product: {str(e)}", exc_info=True)
+            return Response(
+                {'detail': 'An error occurred while creating the product.'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
+    @transaction.atomic
+    def update(self, request, *args, **kwargs):
+        try:
+            return super().update(request, *args, **kwargs)
+        except ValidationError as e:
+            logger.error(f"Validation error updating product: {str(e)}")
+            return Response(
+                {'detail': str(e)},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        except Exception as e:
+            logger.error(f"Error updating product: {str(e)}", exc_info=True)
+            return Response(
+                {'detail': 'An error occurred while updating the product.'},
+                status=status.HTTP_500_INTERNAL_SERVER_ERROR
+            )
+
     @action(detail=True, methods=['post'], permission_classes=[permissions.IsAuthenticated])
     def review(self, request, slug=None):
         product = self.get_object()
         serializer = ReviewSerializer(data=request.data, context={'request': request})
 
         if serializer.is_valid():
-            # Check if user already reviewed this product
-            if Review.objects.filter(user=request.user, product=product).exists():
-                return Response(
-                    {'detail': 'You have already reviewed this product.'},
-                    status=status.HTTP_400_BAD_REQUEST
-                )
+            try:
+                # Check if user already reviewed this product
+                if Review.objects.filter(user=request.user, product=product).exists():
+                    return Response(
+                        {'detail': 'You have already reviewed this product.'},
+                        status=status.HTTP_400_BAD_REQUEST
+                    )
 
-            serializer.save(product=product)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
+                serializer.save(product=product)
+                return Response(serializer.data, status=status.HTTP_201_CREATED)
+            except Exception as e:
+                logger.error(f"Error creating review: {str(e)}", exc_info=True)
+                return Response(
+                    {'detail': 'An error occurred while creating the review.'},
+                    status=status.HTTP_500_INTERNAL_SERVER_ERROR
+                )
 
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
