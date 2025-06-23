@@ -306,14 +306,14 @@ class GameSession(models.Model):
         self.result = result
         self.completed_at = timezone.now()
 
-        # Calculate tokens based on result
+        # Calculate tokens based on result (CORRECTED TO MATCH USER RULES)
         if result == 'win':
             self.tokens_awarded = 5
             self.net_token_change = 3  # 5 - 2 (participation)
             self.status = 'completed'
         elif result == 'loss':
-            self.tokens_awarded = -1
-            self.net_token_change = -3  # -1 - 2 (participation)
+            self.tokens_awarded = 0  # No additional tokens for loss
+            self.net_token_change = -2  # Only lose participation fee
             self.status = 'completed'
         elif result == 'draw':
             self.tokens_awarded = 2
@@ -330,7 +330,7 @@ class GameSession(models.Model):
 
         self.save()
 
-        # Update user's wallet based on result
+        # Update user's wallet based on result (CORRECTED TO MATCH USER RULES)
         try:
             wallet = Wallet.objects.get(user=self.user)
             if result == 'win':
@@ -346,12 +346,16 @@ class GameSession(models.Model):
                     description=f"Draw in {self.get_game_type_display()} game"
                 )
             elif result == 'loss':
-                if wallet.balance >= 1:
-                    wallet.spend_tokens(
-                        amount=1,
-                        transaction_type='game_loss',
-                        description=f"Lost {self.get_game_type_display()} game"
-                    )
+                # NO ADDITIONAL TOKENS DEDUCTED FOR LOSS - only participation fee is lost
+                # Create a transaction record for tracking but no token change
+                from wallet.models import WalletTransaction
+                WalletTransaction.objects.create(
+                    wallet=wallet,
+                    transaction_type='game_loss',
+                    amount=0,  # No additional deduction
+                    description=f"Lost {self.get_game_type_display()} game (participation fee already deducted)",
+                    balance_after=wallet.balance
+                )
             # Forfeit doesn't change tokens beyond participation fee
         except Wallet.DoesNotExist:
             pass

@@ -197,13 +197,13 @@ class GameSessionService:
             # Get updated wallet balance
             wallet = Wallet.objects.get(user=session.user)
             
-            # Prepare response message
+            # Prepare response message (CORRECTED TO MATCH USER RULES)
             if result == 'win':
                 message = f"Congratulations! You won and earned 5 tokens. Net gain: +3 tokens."
             elif result == 'loss':
-                message = f"You lost. 1 token penalty applied. Net loss: -3 tokens."
+                message = f"You lost. Only participation fee (2 tokens) is lost. Net loss: -2 tokens."
             elif result == 'draw':
-                message = f"Draw! You must replay with the same participation token. No additional tokens deducted."
+                message = f"Draw! You earned 2 tokens back. Net change: 0 tokens (break even)."
             elif result == 'forfeit':
                 message = f"Game forfeited. Participation tokens lost. Net loss: -2 tokens."
             else:
