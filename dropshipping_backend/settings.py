@@ -614,14 +614,20 @@ DEFAULT_FROM_EMAIL = 'PickMeTrend <support@pickmetrend.com>'  # This format work
 
 # Gaming system settings - STANDARDIZED TOKEN RULES
 GAMING_SETTINGS = {
-    'AI_BOT_DIFFICULTY': 'medium',  # Options: 'easy', 'medium', 'hard'
-    'TOKEN_REWARD_WIN': 5,        # Win: +5 tokens (standardized)
-    'TOKEN_REWARD_DRAW': 2,       # Draw: +2 tokens (standardized)
-    'TOKEN_REWARD_PARTICIPATION': 2,  # Participate: +2 tokens (standardized)
-    'TOKEN_PENALTY_LOSS': 1,      # Loss: -1 token (standardized)
-    'SIGNUP_BONUS': 200,          # Signup bonus: 200 tokens (increased)
-    'MATCHMAKING_TIMEOUT_SECONDS': 60,
+    'MAX_TOKEN_REWARD': 1000,  # Maximum tokens that can be awarded at once
+    'MAX_WINS_PER_HOUR': 10,   # Maximum wins allowed per hour
+    'TOKEN_REWARD_WIN': 100,   # Tokens awarded for winning
+    'TOKEN_REWARD_DRAW': 50,   # Tokens awarded for draw
+    'TOKEN_REWARD_PARTICIPATION': 10,  # Tokens awarded for participation
+    'SESSION_TIMEOUT_MINUTES': 30,  # Minutes before a session is considered abandoned
 }
+
+# Default participation fee
+GAME_PARTICIPATION_FEE = 2
+
+# Token limits
+MAX_TOKEN_REWARD = 1000
+MAX_WINS_PER_HOUR = 10
 
 # Wallet system settings
 WALLET_SETTINGS = {
