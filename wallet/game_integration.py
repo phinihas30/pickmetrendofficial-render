@@ -315,10 +315,22 @@ def process_game_transaction(user_id, game_type, game_result, difficulty='medium
         else:
             # For losses, deduct 1 additional token (loss penalty)
             if wallet.balance > 0:
-                wallet.deduct_game_loss_penalty(
-                    game_id=game_id,
+                wallet.spend_tokens(
+                    amount=1,
+                    transaction_type=transaction_type,
                     description=description
                 )
+                # Update the transaction with game reference if provided
+                if game_id:
+                    latest_transaction = wallet.transactions.first()
+                    try:
+                        import uuid
+                        if isinstance(game_id, str):
+                            game_id = uuid.UUID(game_id) if len(game_id) == 36 else None
+                        latest_transaction.game_id = game_id
+                        latest_transaction.save()
+                    except (ValueError, TypeError):
+                        pass
             else:
                 # If no tokens to deduct, just record the attempt
                 return {

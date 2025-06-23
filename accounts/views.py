@@ -20,9 +20,17 @@ class UserProfileView(generics.RetrieveUpdateAPIView):
 
     def update(self, request, *args, **kwargs):
         print(f"Profile update request data: {request.data}")
-        response = super().update(request, *args, **kwargs)
-        print(f"Profile update response: {response.data if hasattr(response, 'data') else 'No data'}")
-        return response
+        print(f"Request method: {request.method}")
+        print(f"Request user: {request.user}")
+        print(f"Request headers: {dict(request.headers)}")
+
+        try:
+            response = super().update(request, *args, **kwargs)
+            print(f"Profile update response: {response.data if hasattr(response, 'data') else 'No data'}")
+            return response
+        except Exception as e:
+            print(f"Error in profile update: {str(e)}")
+            raise
 
 
 class ChangePasswordView(APIView):

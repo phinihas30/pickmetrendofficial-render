@@ -2,6 +2,8 @@ from django.urls import path
 from . import views
 from . import color_match_api
 from . import memory_card_api
+from . import new_color_match_api
+from . import new_memory_card_api
 from . import session_api
 from . import new_tic_tac_toe_api
 from . import rock_paper_scissors_api
@@ -61,19 +63,19 @@ urlpatterns = [
     path('number-guessing/stats/', number_guessing_api.get_number_guessing_stats, name='number-guessing-stats'),
     path('number-guessing/session/<str:game_id>/', number_guessing_api.get_number_guessing_session, name='number-guessing-session'),
 
-    # Color Match API endpoints
-    path('color-match/start/', color_match_api.start_color_match_game, name='color-match-start'),
-    path('color-match/complete/', color_match_api.complete_color_match_game, name='color-match-complete'),
-    path('color-match/forfeit/', color_match_api.forfeit_color_match_game, name='color-match-forfeit'),
-    path('color-match/stats/', color_match_api.get_color_match_stats, name='color-match-stats'),
-    path('color-match/session/<str:game_id>/', color_match_api.get_color_match_session, name='color-match-session'),
+    # Color Match API endpoints (New GameSession System)
+    path('color-match/start/', new_color_match_api.start_color_match_game, name='color-match-start'),
+    path('color-match/complete/', new_color_match_api.complete_color_match_game, name='color-match-complete'),
+    path('color-match/forfeit/', new_color_match_api.forfeit_color_match_game, name='color-match-forfeit'),
+    path('color-match/stats/', new_color_match_api.get_color_match_stats, name='color-match-stats'),
+    path('color-match/session/<str:game_id>/', new_color_match_api.get_color_match_session, name='color-match-session'),
 
-    # Memory Card API endpoints
-    path('memory-card/start/', memory_card_api.start_memory_card_game, name='memory-card-start'),
-    path('memory-card/complete/', memory_card_api.complete_memory_card_game, name='memory-card-complete'),
-    path('memory-card/forfeit/', memory_card_api.forfeit_memory_card_game, name='memory-card-forfeit'),
-    path('memory-card/stats/', memory_card_api.get_memory_card_stats, name='memory-card-stats'),
-    path('memory-card/session/<str:game_id>/', memory_card_api.get_memory_card_session, name='memory-card-session'),
+    # Memory Card API endpoints (New GameSession System)
+    path('memory-card/start/', new_memory_card_api.start_memory_card_game, name='memory-card-start'),
+    path('memory-card/complete/', new_memory_card_api.complete_memory_card_game, name='memory-card-complete'),
+    path('memory-card/forfeit/', new_memory_card_api.forfeit_memory_card_game, name='memory-card-forfeit'),
+    path('memory-card/stats/', new_memory_card_api.get_memory_card_stats, name='memory-card-stats'),
+    path('memory-card/session/<str:game_id>/', new_memory_card_api.get_memory_card_session, name='memory-card-session'),
 
     # Ludo API endpoints
     path('ludo/start/', ludo_api.start_ludo_game, name='ludo-start'),

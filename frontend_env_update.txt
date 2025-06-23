@@ -1,0 +1,14 @@
+# Copy this content to your frontend repository's .env file
+
+# Development environment
+# REACT_APP_API_URL=http://localhost:8000
+# REACT_APP_RAZORPAY_KEY_ID=rzp_test_RFROlcqlSc1bpM
+# REACT_APP_WS_URL=ws://localhost:8000
+
+# Production environment - UPDATE THIS URL TO MATCH YOUR BACKEND
+REACT_APP_API_URL=https://pickmetrendofficial-render.onrender.com
+REACT_APP_RAZORPAY_KEY_ID=rzp_live_1IrGH0WEYdtFdh
+REACT_APP_WS_URL=wss://pickmetrendofficial-render.onrender.com
+
+# For production deployment, update REACT_APP_API_URL to your backend URL
+# Example: REACT_APP_API_URL=https://your-backend-domain.com

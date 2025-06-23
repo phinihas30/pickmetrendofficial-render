@@ -37,7 +37,7 @@ class UserCreateSerializer(BaseUserCreateSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    profile = UserProfileSerializer(read_only=True)
+    profile = UserProfileSerializer(required=False)
 
     class Meta:
         model = User
@@ -81,10 +81,16 @@ class UserSerializer(serializers.ModelSerializer):
 
         # Update Profile fields
         if profile_data:
+            # Ensure profile exists
+            if not hasattr(instance, 'profile'):
+                UserProfile.objects.create(user=instance)
+                instance.refresh_from_db()
+
             profile = instance.profile
             for attr, value in profile_data.items():
                 setattr(profile, attr, value)
             profile.save()
+            print(f"Profile updated successfully: {profile_data}")
 
         return instance
 
