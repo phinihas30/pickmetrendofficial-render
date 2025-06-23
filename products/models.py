@@ -82,7 +82,7 @@ class Product(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     # Printify integration fields
-    printify_id = models.CharField(max_length=100, blank=True, null=True, db_index=True,
+    printify_id = models.CharField(max_length=255, blank=True, null=True, db_index=True,
                                   help_text="Printify product ID for synced products")
     variants_json = models.JSONField(blank=True, null=True,
                                     help_text="JSON data for product variants from Printify")
@@ -126,6 +126,10 @@ class Product(models.Model):
         # Ensure compare_price is None if it's empty or 0
         if self.compare_price is not None and float(self.compare_price) == 0:
             self.compare_price = None
+
+        # Truncate printify_id if it's too long
+        if self.printify_id and len(self.printify_id) > 255:
+            self.printify_id = self.printify_id[:255]
 
         super().save(*args, **kwargs)
 
@@ -198,7 +202,7 @@ class ProductImage(models.Model):
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='images')
     image = models.ImageField(upload_to='products/', blank=True, null=True)
     image_url = models.URLField(max_length=500, blank=True, null=True, help_text="URL for the image (used for display only)")
-    alt_text = models.CharField(max_length=100, blank=True, null=True)
+    alt_text = models.CharField(max_length=255, blank=True, null=True)
     is_primary = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
@@ -255,10 +259,10 @@ class ProductVariant(models.Model):
     Product variant model for storing different sizes, colors, and prices
     """
     product = models.ForeignKey(Product, on_delete=models.CASCADE, related_name='variants')
-    variant_id = models.CharField(max_length=100, help_text="Variant ID from Printify (SKU)")
+    variant_id = models.CharField(max_length=255, help_text="Variant ID from Printify (SKU)")
     title = models.CharField(max_length=255, help_text="Variant title (e.g. 'Black / XL')")
-    color = models.CharField(max_length=100, blank=True, null=True)
-    size = models.CharField(max_length=100, blank=True, null=True)
+    color = models.CharField(max_length=255, blank=True, null=True)
+    size = models.CharField(max_length=255, blank=True, null=True)
     gender = models.CharField(max_length=50, blank=True, null=True,
                              help_text="Gender targeting (Unisex, Men, Women, Kids)")
     price = models.DecimalField(max_digits=10, decimal_places=2)
@@ -269,6 +273,35 @@ class ProductVariant(models.Model):
     class Meta:
         ordering = ['title']
         unique_together = ['product', 'variant_id']
+
+    def clean(self):
+        """
+        Validate and clean the model fields to prevent database errors
+        """
+        from django.core.exceptions import ValidationError
+
+        # Truncate fields that might be too long
+        if self.variant_id and len(self.variant_id) > 255:
+            self.variant_id = self.variant_id[:255]
+
+        if self.title and len(self.title) > 255:
+            self.title = self.title[:255]
+
+        if self.color and len(self.color) > 255:
+            self.color = self.color[:255]
+
+        if self.size and len(self.size) > 255:
+            self.size = self.size[:255]
+
+        if self.gender and len(self.gender) > 50:
+            self.gender = self.gender[:50]
+
+    def save(self, *args, **kwargs):
+        """
+        Override save to ensure clean is called
+        """
+        self.clean()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f"{self.product.name} - {self.title}"

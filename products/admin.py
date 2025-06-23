@@ -82,8 +82,34 @@ class ProductImageInline(admin.TabularInline):
         return formset
 
 
+class ProductVariantInlineForm(forms.ModelForm):
+    class Meta:
+        model = ProductVariant
+        fields = '__all__'
+
+    def clean(self):
+        cleaned_data = super().clean()
+
+        # Truncate fields that might be too long to prevent database errors
+        for field_name, max_length in [
+            ('variant_id', 255),
+            ('title', 255),
+            ('color', 255),
+            ('size', 255),
+            ('gender', 50)
+        ]:
+            if field_name in cleaned_data and cleaned_data[field_name]:
+                value = cleaned_data[field_name]
+                if len(value) > max_length:
+                    cleaned_data[field_name] = value[:max_length]
+                    self.add_error(field_name, f'Value was truncated to {max_length} characters.')
+
+        return cleaned_data
+
+
 class ProductVariantInline(admin.TabularInline):
     model = ProductVariant
+    form = ProductVariantInlineForm
     extra = 0
     fields = ['title', 'color', 'size', 'gender', 'price', 'is_available']
 
