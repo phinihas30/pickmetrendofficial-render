@@ -351,27 +351,9 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 # CORS settings
 CORS_ALLOWED_ORIGINS = [
-    "http://localhost:3000",
-    "http://localhost:3001",
-    "http://127.0.0.1:3000",
-    "http://127.0.0.1:3001",
-    "https://pickmetrend.up.railway.app",
-    "https://*.railway.app",
-    "https://web-production-e8443.up.railway.app",
-    "https://pickmetrend-frontend-cwie66ow1-phinihas-projects-6aed2c47.vercel.app",
-    "https://pickmetrend-frontend1.vercel.app",
     "https://pickmetrendfrontend-vercel.vercel.app",
-    "https://pickmetrendfrontend-verce-git-b30d19-phinihas-projects-6aed2c47.vercel.app",
-    "https://pickmetrendfrontend-vercel-4mhd83rth-phinihas-projects-6aed2c47.vercel.app",
-    "https://*.vercel.app",
     "https://pickmetrend.com",
     "https://www.pickmetrend.com",
-    "https://*.pickmetrend.com",
-    "https://*.elasticbeanstalk.com",
-    "https://*.amazonaws.com",
-    "https://*.onrender.com",
-    "https://pickmetrend-frontend.onrender.com",
-    "https://pickmetrend-frontend-render.onrender.com"
 ]
 
 # In development, allow all origins
@@ -478,11 +460,16 @@ print(f"Using Printify API Token: {'*' * 10}")
 DATA_UPLOAD_MAX_NUMBER_FIELDS = 10000  # Default is 1000
 
 # Redis Configuration for Gaming and Celery
-REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
+# Use Railway Redis URL for production, fallback to localhost for development
+if DEBUG:
+    REDIS_URL = os.environ.get('REDIS_URL', 'redis://localhost:6379/0')
+else:
+    # Production: Use Railway Redis URL as default, but allow environment override
+    REDIS_URL = os.environ.get('REDIS_URL', 'redis://default:iqFQiBZmeSaEfJwmpwDFSPcQBaxQIIAM@redis.railway.internal:6379')
 
-# Configure Redis connection with TLS support for Upstash
+# Configure Redis connection with TLS support for Upstash and Railway
 def get_redis_connection():
-    """Get Redis connection with proper TLS configuration for Upstash"""
+    """Get Redis connection with proper TLS configuration for Upstash and Railway"""
     import redis
 
     # Parse Redis URL
@@ -495,6 +482,9 @@ def get_redis_connection():
             ssl_check_hostname=False,
             ssl_ca_certs=None
         )
+    elif 'railway.internal' in REDIS_URL:
+        # Railway Redis - standard connection without TLS
+        return redis.Redis.from_url(REDIS_URL, decode_responses=True)
     else:
         # Local or other Redis
         return redis.Redis.from_url(REDIS_URL, decode_responses=True)
@@ -508,7 +498,12 @@ if not DEBUG:  # Only try Redis in production
             r = get_redis_connection()
             r.ping()
             REDIS_AVAILABLE = True
-            print("✅ Redis connection successful (Upstash)")
+            if 'railway.internal' in REDIS_URL:
+                print("✅ Redis connection successful (Railway)")
+            elif 'upstash.io' in REDIS_URL:
+                print("✅ Redis connection successful (Upstash)")
+            else:
+                print("✅ Redis connection successful")
         else:
             print(f"❌ Invalid Redis URL format: {REDIS_URL}")
             print("Using dummy Celery")
@@ -548,7 +543,12 @@ if REDIS_AVAILABLE:
                 },
             },
         }
-        print("✅ Django Channels configured with Upstash Redis")
+        if 'railway.internal' in REDIS_URL:
+            print("✅ Django Channels configured with Railway Redis")
+        elif 'upstash.io' in REDIS_URL:
+            print("✅ Django Channels configured with Upstash Redis")
+        else:
+            print("✅ Django Channels configured with Redis")
     except ImportError:
         print("⚠️ Django Channels not installed - WebSocket gaming disabled")
         CHANNEL_LAYERS = {

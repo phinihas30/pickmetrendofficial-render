@@ -2,6 +2,7 @@ from rest_framework import serializers
 from .models import Cart, CartItem, Order, OrderItem
 from products.serializers import ProductListSerializer
 from products.models import Product
+import logging
 
 
 class CartItemSerializer(serializers.ModelSerializer):
@@ -62,15 +63,18 @@ class CartItemSerializer(serializers.ModelSerializer):
         return data
 
     def create(self, validated_data):
+        logger = logging.getLogger(__name__)
         cart = validated_data.get('cart')
         product_id = validated_data.pop('product_id')
 
         try:
             product = Product.objects.get(id=product_id)
+            logger.info(f"[Cart Merge Debug] Adding product {product_id} to cart {cart.id}")
 
             # Check if product has enough stock
             quantity = validated_data.get('quantity', 1)
             if product.stock < quantity:
+                logger.warning(f"[Cart Merge Debug] Not enough stock for product {product_id}. Requested: {quantity}, Available: {product.stock}")
                 raise serializers.ValidationError({"quantity": f"Not enough stock. Only {product.stock} available."})
 
             # Check if cart item exists with the same variant
@@ -82,21 +86,27 @@ class CartItemSerializer(serializers.ModelSerializer):
                 else:
                     cart_item = CartItem.objects.get(cart=cart, product=product, variant_id__isnull=True)
 
+                logger.info(f"[Cart Merge Debug] Existing cart item found (ID: {cart_item.id}) with quantity {cart_item.quantity} for product {product_id} and variant {variant_id}")
+
                 # Check if the new total quantity exceeds stock
                 new_quantity = cart_item.quantity + quantity
                 if product.stock < new_quantity:
+                    logger.warning(f"[Cart Merge Debug] Cannot add {quantity} more. Already have {cart_item.quantity} in cart and only {product.stock} are available.")
                     raise serializers.ValidationError(
                         {"quantity": f"Cannot add {quantity} more. You already have {cart_item.quantity} in cart and only {product.stock} are available."}
                     )
 
                 cart_item.quantity = new_quantity
                 cart_item.save()
+                logger.info(f"[Cart Merge Debug] Updated cart item (ID: {cart_item.id}) quantity to {cart_item.quantity}")
                 return cart_item
             except CartItem.DoesNotExist:
+                logger.info(f"[Cart Merge Debug] No existing cart item found for product {product_id} and variant {variant_id}. Creating new cart item.")
                 validated_data['product'] = product
                 return super().create(validated_data)
 
         except Product.DoesNotExist:
+            logger.error(f"[Cart Merge Debug] Product with ID {product_id} not found.")
             raise serializers.ValidationError({"product_id": "Product not found."})
 
 

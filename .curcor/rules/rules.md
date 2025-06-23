@@ -35,3 +35,4 @@ alwaysApply: true
 3. **Exit Condition**:
 
    * If the user enters `"stop"` when prompted, exit the loop and terminate the process.
+np
