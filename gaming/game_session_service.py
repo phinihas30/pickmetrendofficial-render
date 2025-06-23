@@ -8,6 +8,8 @@ for all 5 games with exact token rules implementation.
 
 from django.contrib.auth.models import User
 from django.utils import timezone
+from django.db import transaction
+from django.conf import settings
 from wallet.models import Wallet
 from .models import GameSession
 import uuid
@@ -17,6 +19,47 @@ class GameSessionService:
     """Service for managing game sessions and token transactions"""
     
     @staticmethod
+    def validate_token_reward(amount):
+        """
+        Validate token reward amount
+        
+        Args:
+            amount: int - token amount to validate
+            
+        Raises:
+            ValueError if amount is invalid
+        """
+        if amount < 0:
+            raise ValueError("Token reward cannot be negative")
+        
+        max_reward = getattr(settings, 'MAX_TOKEN_REWARD', 1000)  # Default max 1000
+        if amount > max_reward:
+            raise ValueError(f"Token reward exceeds maximum limit of {max_reward}")
+    
+    @staticmethod
+    def check_for_suspicious_activity(user, session):
+        """
+        Check for suspicious gaming activity
+        
+        Args:
+            user: User instance
+            session: GameSession instance
+            
+        Raises:
+            SuspiciousActivity if suspicious patterns detected
+        """
+        recent_wins = GameSession.objects.filter(
+            user=user,
+            result='win',
+            completed_at__gte=timezone.now() - timezone.timedelta(hours=1)
+        ).count()
+        
+        max_wins = getattr(settings, 'MAX_WINS_PER_HOUR', 10)  # Default 10 wins per hour
+        if recent_wins > max_wins:
+            raise SuspiciousActivity("Unusual winning pattern detected")
+    
+    @staticmethod
+    @transaction.atomic
     def start_game_session(user, game_type, difficulty='medium'):
         """
         Start a new game session with 2 token participation fee

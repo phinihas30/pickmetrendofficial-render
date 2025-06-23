@@ -393,6 +393,58 @@ class GameSession(models.Model):
         """Check if this is a draw that needs replay"""
         return self.status == 'pending_replay' and self.result == 'draw'
 
+    @classmethod
+    def cleanup_abandoned_sessions(cls):
+        """
+        Clean up abandoned game sessions older than 30 minutes
+        """
+        timeout = timezone.now() - timezone.timedelta(minutes=30)
+        abandoned_sessions = cls.objects.filter(
+            status='active',
+            last_activity__lt=timeout
+        )
+        
+        for session in abandoned_sessions:
+            session.status = 'incomplete'
+            session.result = 'forfeit'
+            session.completed_at = timezone.now()
+            session.save()
+            
+            # Update player stats
+            session._update_player_stats('forfeit')
+    
+    def validate_token_changes(self):
+        """
+        Validate token changes for the session
+        
+        Raises:
+            ValueError if token changes are invalid
+        """
+        # Validate participation fee
+        if self.participation_tokens_deducted < 0:
+            raise ValueError("Participation tokens deducted cannot be negative")
+            
+        if self.participation_tokens_deducted > 5:  # Max 5 tokens for participation
+            raise ValueError("Participation tokens deducted exceeds maximum limit")
+            
+        # Validate tokens awarded
+        if self.tokens_awarded < 0:
+            raise ValueError("Tokens awarded cannot be negative")
+            
+        max_reward = getattr(settings, 'MAX_TOKEN_REWARD', 1000)  # Default max 1000
+        if self.tokens_awarded > max_reward:
+            raise ValueError(f"Tokens awarded exceeds maximum limit of {max_reward}")
+            
+        # Validate net token change
+        expected_net = self.tokens_awarded - self.participation_tokens_deducted
+        if self.net_token_change != expected_net:
+            raise ValueError(f"Invalid net token change. Expected {expected_net}, got {self.net_token_change}")
+    
+    def save(self, *args, **kwargs):
+        """Override save to validate token changes"""
+        self.validate_token_changes()
+        super().save(*args, **kwargs)
+
 
 # ============================================================================
 # SPIN WHEEL MODELS
