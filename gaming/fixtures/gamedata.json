@@ -1,0 +1,134 @@
+[
+{
+    "model": "gaming.gametype",
+    "pk": 1,
+    "fields": {
+        "name": "rock_paper_scissors",
+        "display_name": "Rock Paper Scissors",
+        "description": "Classic battle game - Play vs AI or human opponents!",
+        "rules": {
+            "choices": [
+                "rock",
+                "paper",
+                "scissors"
+            ],
+            "win_conditions": {
+                "rock": "scissors",
+                "paper": "rock",
+                "scissors": "paper"
+            },
+            "max_rounds": 3,
+            "token_cost": 2,
+            "win_reward": 5,
+            "draw_reward": 2,
+            "loss_penalty": 1
+        },
+        "is_active": true,
+        "created_at": "2025-06-26T17:00:00.000Z"
+    }
+},
+{
+    "model": "gaming.gametype",
+    "pk": 2,
+    "fields": {
+        "name": "number_guessing",
+        "display_name": "Number Guessing Battle",
+        "description": "Guess the number - Play vs AI or human opponents!",
+        "rules": {
+            "min_number": 1,
+            "max_number": 100,
+            "max_attempts": 5,
+            "token_cost": 2,
+            "win_reward": 5,
+            "draw_reward": 2,
+            "loss_penalty": 1
+        },
+        "is_active": true,
+        "created_at": "2025-06-26T17:00:00.000Z"
+    }
+},
+{
+    "model": "gaming.gametype",
+    "pk": 3,
+    "fields": {
+        "name": "tic_tac_toe",
+        "display_name": "Tic Tac Toe",
+        "description": "Classic strategy game against AI. Get 3 in a row to win!",
+        "rules": {
+            "board_size": 3,
+            "win_condition": "3_in_a_row",
+            "ai_difficulty": "medium",
+            "token_cost": 2,
+            "win_reward": 5,
+            "draw_reward": 2,
+            "loss_penalty": 1
+        },
+        "is_active": true,
+        "created_at": "2025-06-26T17:00:00.000Z"
+    }
+},
+{
+    "model": "gaming.gametype",
+    "pk": 4,
+    "fields": {
+        "name": "color_match",
+        "display_name": "Color Match",
+        "description": "Remember color sequences - Play vs AI or human opponents!",
+        "rules": {
+            "max_rounds": 5,
+            "colors": ["red", "blue", "green", "yellow", "purple", "orange"],
+            "sequence_grows": true,
+            "difficulty_levels": ["easy", "medium", "hard"],
+            "token_cost": 2,
+            "win_reward": 5,
+            "draw_reward": 2,
+            "loss_penalty": 1
+        },
+        "is_active": true,
+        "created_at": "2025-06-26T17:00:00.000Z"
+    }
+},
+{
+    "model": "gaming.gametype",
+    "pk": 5,
+    "fields": {
+        "name": "memory_card",
+        "display_name": "Memory Card Match",
+        "description": "Find matching card pairs - Play vs AI or human opponents!",
+        "rules": {
+            "card_pairs": 8,
+            "total_cards": 16,
+            "card_types": ["🐶", "🐱", "🐭", "🐹", "🐰", "🦊", "🐻", "🐼"],
+            "difficulty_levels": ["easy", "medium", "hard"],
+            "token_cost": 2,
+            "win_reward": 5,
+            "draw_reward": 2,
+            "loss_penalty": 1
+        },
+        "is_active": true,
+        "created_at": "2025-06-26T17:00:00.000Z"
+    }
+},
+{
+    "model": "gaming.gametype",
+    "pk": 6,
+    "fields": {
+        "name": "ludo",
+        "display_name": "Ludo",
+        "description": "5-minute timer-based Ludo! Make as many valid moves as possible to win.",
+        "rules": {
+            "game_duration": 300,
+            "scoring_method": "move_count",
+            "ai_difficulty": "medium",
+            "token_cost": 2,
+            "win_reward": 5,
+            "draw_reward": 2,
+            "loss_penalty": 1,
+            "configurable_tokens": [2, 4],
+            "game_modes": ["vs_bot", "vs_user"]
+        },
+        "is_active": true,
+        "created_at": "2025-06-26T17:00:00.000Z"
+    }
+}
+]
