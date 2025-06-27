@@ -267,10 +267,10 @@ class GameSession(models.Model):
     status = models.CharField(max_length=20, choices=SESSION_STATUS, default='active')
     result = models.CharField(max_length=10, choices=GAME_RESULTS, null=True, blank=True)
 
-    # Token management
-    participation_tokens_deducted = models.IntegerField(default=2)
+    # Token management (NEW RULES: Free entry)
+    participation_tokens_deducted = models.IntegerField(default=0)  # Free entry
     tokens_awarded = models.IntegerField(default=0)
-    net_token_change = models.IntegerField(default=-2)  # Start with -2 for participation
+    net_token_change = models.IntegerField(default=0)  # Start with 0 for free entry
 
     # Game data
     game_data = models.JSONField(default=dict, blank=True)  # Store game-specific data
@@ -330,33 +330,48 @@ class GameSession(models.Model):
 
         self.save()
 
-        # Update user's wallet based on result (CORRECTED TO MATCH USER RULES)
+        # Update user's wallet based on result (NEW CORRECTED RULES)
         try:
             wallet = Wallet.objects.get(user=self.user)
             if result == 'win':
+                # Win: +5 tokens
                 wallet.add_tokens(
                     amount=5,
                     transaction_type='game_win',
-                    description=f"Won {self.get_game_type_display()} game"
+                    description=f"Won {self.get_game_type_display()} game (+5 tokens)"
                 )
-            elif result == 'draw':
-                wallet.add_tokens(
-                    amount=2,
-                    transaction_type='game_draw',
-                    description=f"Draw in {self.get_game_type_display()} game"
-                )
+                self.tokens_awarded = 5
+                self.net_token_change = 5
             elif result == 'loss':
-                # NO ADDITIONAL TOKENS DEDUCTED FOR LOSS - only participation fee is lost
-                # Create a transaction record for tracking but no token change
+                # Loss: -1 token penalty
+                wallet.spend_tokens(
+                    amount=1,
+                    transaction_type='game_loss',
+                    description=f"Lost {self.get_game_type_display()} game (-1 token penalty)"
+                )
+                self.tokens_awarded = -1
+                self.net_token_change = -1
+            elif result == 'draw':
+                # Draw: Replay for free (no token change)
                 from wallet.models import WalletTransaction
                 WalletTransaction.objects.create(
                     wallet=wallet,
-                    transaction_type='game_loss',
-                    amount=0,  # No additional deduction
-                    description=f"Lost {self.get_game_type_display()} game (participation fee already deducted)",
+                    transaction_type='game_draw',
+                    amount=0,  # No token change for draw
+                    description=f"Draw in {self.get_game_type_display()} game - replay for free",
                     balance_after=wallet.balance
                 )
-            # Forfeit doesn't change tokens beyond participation fee
+                self.tokens_awarded = 0
+                self.net_token_change = 0
+            elif result == 'forfeit':
+                # Forfeit: -2 tokens penalty
+                wallet.spend_tokens(
+                    amount=2,
+                    transaction_type='game_loss',  # Use game_loss for forfeit
+                    description=f"Forfeited {self.get_game_type_display()} game (-2 tokens penalty)"
+                )
+                self.tokens_awarded = -2
+                self.net_token_change = -2
         except Wallet.DoesNotExist:
             pass
 

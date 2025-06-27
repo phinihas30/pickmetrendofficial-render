@@ -122,19 +122,15 @@ class GameSessionService:
                         'is_resume': True
                     }
             
-            # Deduct 2 tokens for participation
-            wallet.spend_tokens(
-                amount=2,
-                transaction_type='game_participation',
-                description=f"Participation fee for {game_type.replace('_', ' ').title()}"
-            )
-            
+            # NEW RULES: Free entry - no participation fee
+            # No tokens deducted for participation
+
             # Create new game session
             session = GameSession.objects.create(
                 user=user,
                 game_type=game_type,
-                participation_tokens_deducted=2,
-                net_token_change=-2,
+                participation_tokens_deducted=0,  # Free entry
+                net_token_change=0,  # Start with 0 for free entry
                 game_data={'difficulty': difficulty}
             )
             
@@ -143,7 +139,7 @@ class GameSessionService:
             return {
                 'success': True,
                 'session_id': str(session.id),
-                'message': f'Game started! 2 tokens deducted for participation.',
+                'message': f'Game started! Free entry - no tokens deducted.',
                 'balance': wallet.balance,
                 'difficulty': difficulty,
                 'is_resume': False
@@ -197,15 +193,15 @@ class GameSessionService:
             # Get updated wallet balance
             wallet = Wallet.objects.get(user=session.user)
             
-            # Prepare response message (CORRECTED TO MATCH USER RULES)
+            # Prepare response message (NEW CORRECTED RULES)
             if result == 'win':
-                message = f"Congratulations! You won and earned 5 tokens. Net gain: +3 tokens."
+                message = f"Congratulations! You won and earned 5 tokens. Net gain: +5 tokens."
             elif result == 'loss':
-                message = f"You lost. Only participation fee (2 tokens) is lost. Net loss: -2 tokens."
+                message = f"You lost. Loss penalty: -1 token. Net loss: -1 token."
             elif result == 'draw':
-                message = f"Draw! You earned 2 tokens back. Net change: 0 tokens (break even)."
+                message = f"Draw! Replay for free. Net change: 0 tokens."
             elif result == 'forfeit':
-                message = f"Game forfeited. Participation tokens lost. Net loss: -2 tokens."
+                message = f"Game forfeited. Forfeit penalty: -2 tokens. Net loss: -2 tokens."
             else:
                 message = f"Game completed with result: {result}"
             

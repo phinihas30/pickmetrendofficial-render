@@ -284,21 +284,24 @@ def process_game_transaction(user_id, game_type, game_result, difficulty='medium
         user = User.objects.get(id=user_id)
         wallet = user.wallet
 
-        # Standardized token rewards (accounting for 2 tokens already deducted for participation)
-        # Net rewards: Win: +5, Draw: +2, Loss: -1 (total after participation fee)
+        # NEW CORRECTED TOKEN RULES (Free entry, no participation fee)
+        # Net rewards: Win: +5, Draw: 0 (replay), Loss: -1, Forfeit: -2
         if game_result == 'win':
             tokens_earned = 5  # Add 5 tokens for win
             transaction_type = 'game_win'
             description = f"Won {game_type.replace('_', ' ').title()} game (+5 tokens)"
         elif game_result == 'draw':
-            tokens_earned = 2  # Add 2 tokens for draw
+            tokens_earned = 0  # No tokens for draw - replay for free
             transaction_type = 'game_draw'
-            description = f"Draw in {game_type.replace('_', ' ').title()} game (+2 tokens)"
+            description = f"Draw in {game_type.replace('_', ' ').title()} game - replay for free"
         elif game_result == 'loss':
-            # For loss: deduct additional 1 token (total -3: -2 participation, -1 loss penalty)
-            tokens_earned = -1
+            tokens_earned = -1  # Deduct 1 token for loss
             transaction_type = 'game_loss'
             description = f"Lost {game_type.replace('_', ' ').title()} game (-1 token penalty)"
+        elif game_result == 'forfeit':
+            tokens_earned = -2  # Deduct 2 tokens for forfeit
+            transaction_type = 'game_loss'  # Use game_loss for forfeit
+            description = f"Forfeited {game_type.replace('_', ' ').title()} game (-2 tokens penalty)"
         else:
             return {
                 'success': False,
