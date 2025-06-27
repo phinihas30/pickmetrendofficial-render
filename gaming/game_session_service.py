@@ -62,11 +62,11 @@ class GameSessionService:
     @transaction.atomic
     def start_game_session(user, game_type, difficulty='medium'):
         """
-        Start a new game session with 2 token participation fee
+        Start a new game session with FREE ENTRY (no participation fee)
 
         Args:
             user: User instance
-            game_type: str - one of the 5 game types
+            game_type: str - one of the 6 game types (including flappy_bird)
             difficulty: str - 'easy', 'medium', 'hard' (default: 'medium')
 
         Returns:
@@ -80,14 +80,8 @@ class GameSessionService:
             }
         """
         try:
-            # Check if user has enough tokens
+            # Get user wallet (no token requirement for free entry)
             wallet = Wallet.objects.get(user=user)
-            if wallet.balance < 2:
-                return {
-                    'success': False,
-                    'error': 'Insufficient tokens. You need 2 tokens to play.',
-                    'balance': wallet.balance
-                }
             
             # Check for existing active or pending replay sessions
             existing_session = GameSession.objects.filter(

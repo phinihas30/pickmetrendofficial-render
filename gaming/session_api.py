@@ -37,7 +37,7 @@ def start_game_session(request):
                 'error': 'game_type is required'
             }, status=status.HTTP_400_BAD_REQUEST)
         
-        valid_games = ['tic_tac_toe', 'color_match', 'memory_card', 'number_guessing', 'rock_paper_scissors']
+        valid_games = ['tic_tac_toe', 'color_match', 'memory_card', 'number_guessing', 'rock_paper_scissors', 'flappy_bird']
         if game_type not in valid_games:
             return Response({
                 'success': False,
