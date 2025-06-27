@@ -242,6 +242,7 @@ class GameSession(models.Model):
         ('memory_card', 'Memory Card Match'),
         ('number_guessing', 'Number Guessing'),
         ('rock_paper_scissors', 'Rock Paper Scissors'),
+        ('flappy_bird', 'Flappy Bird'),
     ]
 
     SESSION_STATUS = [
