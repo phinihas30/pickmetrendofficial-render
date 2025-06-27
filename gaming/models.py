@@ -306,29 +306,9 @@ class GameSession(models.Model):
         self.result = result
         self.completed_at = timezone.now()
 
-        # Calculate tokens based on result (CORRECTED TO MATCH USER RULES)
-        if result == 'win':
-            self.tokens_awarded = 5
-            self.net_token_change = 3  # 5 - 2 (participation)
-            self.status = 'completed'
-        elif result == 'loss':
-            self.tokens_awarded = 0  # No additional tokens for loss
-            self.net_token_change = -2  # Only lose participation fee
-            self.status = 'completed'
-        elif result == 'draw':
-            self.tokens_awarded = 2
-            self.net_token_change = 0  # 2 tokens awarded - 2 participation = 0 net
-            self.status = 'completed'  # Draw is completed, not pending
-        elif result == 'forfeit':
-            self.tokens_awarded = 0
-            self.net_token_change = -2  # Only participation fee lost
-            self.status = 'incomplete'
-
         # Update game data if provided
         if additional_data:
             self.game_data.update(additional_data)
-
-        self.save()
 
         # Update user's wallet based on result (NEW CORRECTED RULES)
         try:
@@ -375,8 +355,14 @@ class GameSession(models.Model):
         except Wallet.DoesNotExist:
             pass
 
+        # Save the session after wallet transactions are complete
+        self.save()
+
         # Update PlayerStats for all game results (including draws)
         self._update_player_stats(result)
+
+        # Return the net token change for the service
+        return self.net_token_change
 
         return self.net_token_change
 
