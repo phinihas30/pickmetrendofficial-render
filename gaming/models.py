@@ -366,29 +366,29 @@ class GameSession(models.Model):
                         transaction_type='game_loss',
                         description=f"Lost {self.get_game_type_display()} game (-1 token penalty)"
                     )
-                self.tokens_awarded = -1
-                self.net_token_change = -1
-            elif result == 'draw':
-                # Draw: Replay for free (no token change)
-                from wallet.models import WalletTransaction
-                WalletTransaction.objects.create(
-                    wallet=wallet,
-                    transaction_type='game_draw',
-                    amount=0,  # No token change for draw
-                    description=f"Draw in {self.get_game_type_display()} game - replay for free",
-                    balance_after=wallet.balance
-                )
-                self.tokens_awarded = 0
-                self.net_token_change = 0
-            elif result == 'forfeit':
-                # Forfeit: -2 tokens penalty
-                wallet.spend_tokens(
-                    amount=2,
-                    transaction_type='game_loss',  # Use game_loss for forfeit
-                    description=f"Forfeited {self.get_game_type_display()} game (-2 tokens penalty)"
-                )
-                self.tokens_awarded = -2
-                self.net_token_change = -2
+                    self.tokens_awarded = -1
+                    self.net_token_change = -1
+                elif result == 'draw':
+                    # Draw: Replay for free (no token change)
+                    from wallet.models import WalletTransaction
+                    WalletTransaction.objects.create(
+                        wallet=wallet,
+                        transaction_type='game_draw',
+                        amount=0,  # No token change for draw
+                        description=f"Draw in {self.get_game_type_display()} game - replay for free",
+                        balance_after=wallet.balance
+                    )
+                    self.tokens_awarded = 0
+                    self.net_token_change = 0
+                elif result == 'forfeit':
+                    # Forfeit: -2 tokens penalty
+                    wallet.spend_tokens(
+                        amount=2,
+                        transaction_type='game_loss',  # Use game_loss for forfeit
+                        description=f"Forfeited {self.get_game_type_display()} game (-2 tokens penalty)"
+                    )
+                    self.tokens_awarded = -2
+                    self.net_token_change = -2
         except Wallet.DoesNotExist:
             pass
 
