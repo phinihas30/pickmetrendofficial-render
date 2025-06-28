@@ -89,9 +89,16 @@ class Command(BaseCommand):
                     );
                 """)
 
-                # Create indexes
+                # Create indexes and constraints
                 cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpackage_is_active_idx ON wallet_tokenpackage (is_active);")
                 cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpackage_sort_order_idx ON wallet_tokenpackage (sort_order);")
+
+                # Add unique constraint on name to prevent duplicates
+                try:
+                    cursor.execute("ALTER TABLE wallet_tokenpackage ADD CONSTRAINT wallet_tokenpackage_name_unique UNIQUE (name);")
+                except:
+                    pass  # Constraint might already exist
+
                 self.stdout.write(self.style.SUCCESS('✅ TokenPackage table ready'))
 
                 # Ensure TokenPurchase table exists
@@ -163,12 +170,14 @@ class Command(BaseCommand):
                     ]
 
                     for name, tokens, price, bonus, desc, active, popular, order in packages:
-                        cursor.execute("""
-                            INSERT INTO wallet_tokenpackage
-                            (id, name, tokens, price, bonus_tokens, description, is_active, is_popular, sort_order, created_at, updated_at)
-                            VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW())
-                            ON CONFLICT (name) DO NOTHING;
-                        """, [name, tokens, price, bonus, desc, active, popular, order])
+                        # Check if package already exists before inserting
+                        cursor.execute("SELECT COUNT(*) FROM wallet_tokenpackage WHERE name = %s", [name])
+                        if cursor.fetchone()[0] == 0:
+                            cursor.execute("""
+                                INSERT INTO wallet_tokenpackage
+                                (id, name, tokens, price, bonus_tokens, description, is_active, is_popular, sort_order, created_at, updated_at)
+                                VALUES (gen_random_uuid(), %s, %s, %s, %s, %s, %s, %s, %s, NOW(), NOW());
+                            """, [name, tokens, price, bonus, desc, active, popular, order])
 
                     self.stdout.write(self.style.SUCCESS('✅ Default token packages added'))
                 else:
