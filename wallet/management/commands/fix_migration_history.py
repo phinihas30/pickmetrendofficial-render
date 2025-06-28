@@ -11,33 +11,50 @@ class Command(BaseCommand):
 
     def handle(self, *args, **options):
         self.stdout.write('Fixing migration history...')
-        
+
         with connection.cursor() as cursor:
             # Check current migration state
             cursor.execute("""
-                SELECT app, name FROM django_migrations 
-                WHERE app = 'wallet' AND name LIKE '%token%' 
+                SELECT app, name FROM django_migrations
+                WHERE app = 'wallet'
                 ORDER BY name;
             """)
-            
+
             current_migrations = cursor.fetchall()
-            self.stdout.write(f'Current token-related migrations: {current_migrations}')
-            
-            # Check if 0003_create_token_tables is missing but 0004_add_default_packages exists
-            has_0003 = any('0003_create_token_tables' in migration[1] for migration in current_migrations)
-            has_0004 = any('0004_add_default_packages' in migration[1] for migration in current_migrations)
-            
+            self.stdout.write(f'Current wallet migrations: {current_migrations}')
+
+            # Check specific problematic migrations
+            cursor.execute("""
+                SELECT name FROM django_migrations
+                WHERE app = 'wallet' AND name IN ('0003_create_token_tables', '0004_add_default_packages')
+                ORDER BY name;
+            """)
+
+            token_migrations = [row[0] for row in cursor.fetchall()]
+            self.stdout.write(f'Token migrations in database: {token_migrations}')
+
+            has_0003 = '0003_create_token_tables' in token_migrations
+            has_0004 = '0004_add_default_packages' in token_migrations
+
+            self.stdout.write(f'Has 0003: {has_0003}, Has 0004: {has_0004}')
+
             if has_0004 and not has_0003:
-                self.stdout.write('Found inconsistency: 0004 exists but 0003 is missing')
-                
-                # Mark 0003_create_token_tables as applied
+                self.stdout.write('FIXING: 0004 exists but 0003 is missing - this causes the inconsistency')
+
+                # Mark 0003_create_token_tables as applied with a timestamp before 0004
                 cursor.execute("""
-                    INSERT INTO django_migrations (app, name, applied) 
-                    VALUES ('wallet', '0003_create_token_tables', NOW())
+                    INSERT INTO django_migrations (app, name, applied)
+                    VALUES ('wallet', '0003_create_token_tables', NOW() - INTERVAL '1 hour')
                     ON CONFLICT (app, name) DO NOTHING;
                 """)
-                
-                self.stdout.write(self.style.SUCCESS('Marked 0003_create_token_tables as applied'))
+
+                self.stdout.write(self.style.SUCCESS('✅ Marked 0003_create_token_tables as applied'))
+            elif not has_0003 and not has_0004:
+                self.stdout.write('Neither 0003 nor 0004 are applied - this is normal for fresh database')
+            elif has_0003 and has_0004:
+                self.stdout.write('Both 0003 and 0004 are applied - migration history is consistent')
+            elif has_0003 and not has_0004:
+                self.stdout.write('0003 exists but 0004 is missing - this is normal, 0004 will be applied next')
             
             # Ensure tables exist
             cursor.execute("""
