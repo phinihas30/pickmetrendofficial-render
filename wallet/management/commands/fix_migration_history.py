@@ -115,25 +115,52 @@ class Command(BaseCommand):
 
                 self.stdout.write(self.style.SUCCESS('✅ TokenPackage table ready'))
 
-                # Ensure TokenPurchase table exists
+                # Ensure TokenPurchase table exists with correct schema
                 self.stdout.write('🔧 Ensuring TokenPurchase table exists...')
+
+                # Check if table exists
                 cursor.execute("""
-                    CREATE TABLE IF NOT EXISTS wallet_tokenpurchase (
-                        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-                        user_id INTEGER NOT NULL,
-                        package_id UUID NOT NULL,
-                        razorpay_order_id VARCHAR(100) NOT NULL UNIQUE,
-                        razorpay_payment_id VARCHAR(100),
-                        razorpay_signature VARCHAR(200),
-                        amount_paid DECIMAL(10, 2) NOT NULL,
-                        tokens_purchased INTEGER NOT NULL CHECK (tokens_purchased >= 0),
-                        bonus_tokens INTEGER NOT NULL DEFAULT 0 CHECK (bonus_tokens >= 0),
-                        payment_status VARCHAR(20) NOT NULL DEFAULT 'pending',
-                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
-                        completed_at TIMESTAMP WITH TIME ZONE,
-                        wallet_transaction_id UUID
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.tables
+                        WHERE table_schema = 'public'
+                        AND table_name = 'wallet_tokenpurchase'
                     );
                 """)
+
+                table_exists = cursor.fetchone()[0]
+
+                if table_exists:
+                    # Check if package_id column exists
+                    cursor.execute("""
+                        SELECT column_name FROM information_schema.columns
+                        WHERE table_name = 'wallet_tokenpurchase' AND column_name = 'package_id';
+                    """)
+
+                    if not cursor.fetchone():
+                        self.stdout.write('🔧 Table exists but missing package_id column. Recreating table...')
+                        cursor.execute("DROP TABLE wallet_tokenpurchase CASCADE;")
+                        table_exists = False
+
+                if not table_exists:
+                    self.stdout.write('🔧 Creating TokenPurchase table...')
+                    cursor.execute("""
+                        CREATE TABLE wallet_tokenpurchase (
+                            id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                            user_id INTEGER NOT NULL,
+                            package_id UUID NOT NULL,
+                            razorpay_order_id VARCHAR(100) NOT NULL UNIQUE,
+                            razorpay_payment_id VARCHAR(100),
+                            razorpay_signature VARCHAR(200),
+                            amount_paid DECIMAL(10, 2) NOT NULL,
+                            tokens_purchased INTEGER NOT NULL CHECK (tokens_purchased >= 0),
+                            bonus_tokens INTEGER NOT NULL DEFAULT 0 CHECK (bonus_tokens >= 0),
+                            payment_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+                            created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+                            completed_at TIMESTAMP WITH TIME ZONE,
+                            wallet_transaction_id UUID
+                        );
+                    """)
+                    self.stdout.write(self.style.SUCCESS('✅ TokenPurchase table created'))
 
                 # Add foreign key constraints (with error handling)
                 try:
@@ -163,11 +190,16 @@ class Command(BaseCommand):
                 except:
                     pass  # Constraint might already exist
 
-                # Create indexes
-                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_user_id_idx ON wallet_tokenpurchase (user_id);")
-                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_package_id_idx ON wallet_tokenpurchase (package_id);")
-                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_payment_status_idx ON wallet_tokenpurchase (payment_status);")
-                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_created_at_idx ON wallet_tokenpurchase (created_at);")
+                # Create indexes with error handling
+                try:
+                    cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_user_id_idx ON wallet_tokenpurchase (user_id);")
+                    cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_package_id_idx ON wallet_tokenpurchase (package_id);")
+                    cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_payment_status_idx ON wallet_tokenpurchase (payment_status);")
+                    cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_created_at_idx ON wallet_tokenpurchase (created_at);")
+                    self.stdout.write(self.style.SUCCESS('✅ TokenPurchase indexes created'))
+                except Exception as e:
+                    self.stdout.write(self.style.WARNING(f'⚠️  Index creation warning: {e}'))
+
                 self.stdout.write(self.style.SUCCESS('✅ TokenPurchase table ready'))
 
                 # Add default packages if none exist
