@@ -56,20 +56,34 @@ class Command(BaseCommand):
                     self.stdout.write('🚨 INCONSISTENCY DETECTED: 0004 exists but 0003 is missing')
                     self.stdout.write('🔧 Fixing migration history...')
 
+                    # Double-check before inserting
                     cursor.execute("""
-                        INSERT INTO django_migrations (app, name, applied)
-                        VALUES ('wallet', '0003_create_token_tables', NOW() - INTERVAL '1 hour');
+                        SELECT COUNT(*) FROM django_migrations
+                        WHERE app = 'wallet' AND name = '0003_create_token_tables'
                     """)
-
-                    self.stdout.write(self.style.SUCCESS('✅ Marked 0003_create_token_tables as applied'))
+                    if cursor.fetchone()[0] == 0:
+                        cursor.execute("""
+                            INSERT INTO django_migrations (app, name, applied)
+                            VALUES ('wallet', '0003_create_token_tables', NOW() - INTERVAL '1 hour');
+                        """)
+                        self.stdout.write(self.style.SUCCESS('✅ Marked 0003_create_token_tables as applied'))
+                    else:
+                        self.stdout.write(self.style.SUCCESS('✅ 0003_create_token_tables already exists'))
                 elif force:
                     self.stdout.write('🔧 Force mode: Ensuring 0003 is marked as applied...')
+                    # Check if migration already exists before inserting
                     cursor.execute("""
-                        INSERT INTO django_migrations (app, name, applied)
-                        VALUES ('wallet', '0003_create_token_tables', NOW() - INTERVAL '1 hour')
-                        ON CONFLICT (app, name) DO NOTHING;
+                        SELECT COUNT(*) FROM django_migrations
+                        WHERE app = 'wallet' AND name = '0003_create_token_tables'
                     """)
-                    self.stdout.write(self.style.SUCCESS('✅ Ensured 0003_create_token_tables is applied'))
+                    if cursor.fetchone()[0] == 0:
+                        cursor.execute("""
+                            INSERT INTO django_migrations (app, name, applied)
+                            VALUES ('wallet', '0003_create_token_tables', NOW() - INTERVAL '1 hour');
+                        """)
+                        self.stdout.write(self.style.SUCCESS('✅ Marked 0003_create_token_tables as applied'))
+                    else:
+                        self.stdout.write(self.style.SUCCESS('✅ 0003_create_token_tables already applied'))
 
                 # Ensure TokenPackage table exists
                 self.stdout.write('🔧 Ensuring TokenPackage table exists...')
