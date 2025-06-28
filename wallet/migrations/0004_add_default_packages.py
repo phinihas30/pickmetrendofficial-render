@@ -109,7 +109,7 @@ def remove_default_packages(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('wallet', '0002_alter_wallettransaction_transaction_type_and_more'),
+        ('wallet', '0003_create_token_tables'),
     ]
 
     operations = [

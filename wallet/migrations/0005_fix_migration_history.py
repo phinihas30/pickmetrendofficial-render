@@ -19,6 +19,7 @@ def reverse_fix(apps, schema_editor):
 class Migration(migrations.Migration):
 
     dependencies = [
+        ('wallet', '0003_create_token_tables'),
         ('wallet', '0004_add_default_packages'),
     ]
 
