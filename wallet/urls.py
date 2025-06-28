@@ -25,4 +25,7 @@ urlpatterns = [
     path('purchase/complete/', token_purchase_views.complete_purchase, name='complete-purchase'),
     path('purchase/history/', token_purchase_views.purchase_history, name='purchase-history'),
     path('purchase/verify/<str:payment_id>/', token_purchase_views.verify_payment, name='verify-payment'),
+
+    # Debug endpoint
+    path('debug/token-packages/', token_purchase_views.debug_token_packages, name='debug-token-packages'),
 ]

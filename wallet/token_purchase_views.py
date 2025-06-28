@@ -275,3 +275,76 @@ def verify_payment(request, payment_id):
             'status': 'unknown',
             'error': str(e)
         }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+@api_view(['GET'])
+def debug_token_packages(request):
+    """Debug endpoint to check token packages and database state"""
+    try:
+        from django.db import connection
+
+        debug_info = {
+            'database_connection': 'OK',
+            'tables_exist': {},
+            'model_access': {},
+            'packages': []
+        }
+
+        # Check database connection and tables
+        with connection.cursor() as cursor:
+            # Check if tables exist
+            for table_name in ['wallet_tokenpackage', 'wallet_tokenpurchase']:
+                cursor.execute("""
+                    SELECT EXISTS (
+                        SELECT FROM information_schema.tables
+                        WHERE table_schema = 'public'
+                        AND table_name = %s
+                    );
+                """, [table_name])
+                debug_info['tables_exist'][table_name] = cursor.fetchone()[0]
+
+        # Try to access TokenPackage model
+        try:
+            from .models import TokenPackage
+            debug_info['model_access']['TokenPackage'] = 'OK'
+
+            # Try to query packages
+            packages = TokenPackage.objects.all()
+            debug_info['model_access']['TokenPackage_query'] = 'OK'
+            debug_info['package_count'] = packages.count()
+
+            for package in packages:
+                debug_info['packages'].append({
+                    'id': str(package.id),
+                    'name': package.name,
+                    'tokens': package.tokens,
+                    'price': float(package.price),
+                    'is_active': package.is_active
+                })
+
+        except Exception as e:
+            debug_info['model_access']['TokenPackage'] = f'ERROR: {str(e)}'
+
+        # Try to access TokenPurchase model
+        try:
+            from .models import TokenPurchase
+            debug_info['model_access']['TokenPurchase'] = 'OK'
+
+            purchases = TokenPurchase.objects.all()
+            debug_info['model_access']['TokenPurchase_query'] = 'OK'
+            debug_info['purchase_count'] = purchases.count()
+
+        except Exception as e:
+            debug_info['model_access']['TokenPurchase'] = f'ERROR: {str(e)}'
+
+        return Response({
+            'success': True,
+            'debug_info': debug_info
+        })
+
+    except Exception as e:
+        return Response({
+            'success': False,
+            'error': str(e),
+            'error_type': type(e).__name__
+        }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
