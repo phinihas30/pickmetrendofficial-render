@@ -80,10 +80,24 @@ def initiate_purchase(request):
         
         # Create Razorpay order
         amount = int(package.price * 100)  # Convert to paise
+
+        # Generate short receipt ID (max 40 chars for Razorpay)
+        # Format: tkn_12345678_abcd1234_efgh5678 (39 chars max)
+        import time
+        import hashlib
+        timestamp = str(int(time.time()))[-8:]  # Last 8 digits of timestamp
+        user_hash = hashlib.md5(str(request.user.id).encode()).hexdigest()[:8]  # First 8 chars of user ID hash
+        package_hash = str(package.id).replace('-', '')[:8]  # First 8 chars of package ID without dashes
+        receipt_id = f'tkn_{timestamp}_{user_hash}_{package_hash}'
+
+        # Ensure receipt is under 40 characters (Razorpay limit)
+        if len(receipt_id) > 40:
+            receipt_id = receipt_id[:40]
+
         order_data = {
             'amount': amount,
             'currency': 'INR',
-            'receipt': f'token_purchase_{request.user.id}_{package.id}',
+            'receipt': receipt_id,
             'notes': {
                 'user_id': request.user.id,
                 'package_id': str(package.id),
