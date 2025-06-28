@@ -191,9 +191,14 @@ def complete_purchase(request):
             }, status=status.HTTP_400_BAD_REQUEST)
         
         # Payment verified, add tokens to wallet
-        wallet = Wallet.objects.get(user=request.user)
+        try:
+            wallet = Wallet.objects.get(user=request.user)
+        except Wallet.DoesNotExist:
+            # Create wallet if it doesn't exist
+            wallet = Wallet.objects.create(user=request.user)
+
         total_tokens = purchase.tokens_purchased + purchase.bonus_tokens
-        
+
         # Create wallet transaction
         transaction = wallet.add_tokens(
             amount=total_tokens,
@@ -201,6 +206,13 @@ def complete_purchase(request):
             description=f"Purchased {purchase.package.name} - {purchase.tokens_purchased} tokens"
             + (f" + {purchase.bonus_tokens} bonus" if purchase.bonus_tokens > 0 else "")
         )
+
+        # Ensure transaction was created
+        if not transaction:
+            return Response({
+                'success': False,
+                'error': 'Failed to create wallet transaction'
+            }, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
         
         # Update purchase record
         purchase.razorpay_payment_id = payment_id

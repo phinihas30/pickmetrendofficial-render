@@ -32,19 +32,21 @@ class Wallet(models.Model):
         """Add tokens to wallet"""
         if amount <= 0:
             raise ValueError("Amount must be positive")
-        
+
         self.balance += amount
         self.total_earned += amount
         self.save()
-        
+
         # Create transaction record
-        WalletTransaction.objects.create(
+        transaction = WalletTransaction.objects.create(
             wallet=self,
             transaction_type=transaction_type,
             amount=amount,
             description=description,
             balance_after=self.balance
         )
+
+        return transaction
 
     def spend_tokens(self, amount, transaction_type, description=""):
         """Spend tokens from wallet"""
@@ -58,13 +60,15 @@ class Wallet(models.Model):
         self.save()
 
         # Create transaction record
-        WalletTransaction.objects.create(
+        transaction = WalletTransaction.objects.create(
             wallet=self,
             transaction_type=transaction_type,
             amount=-amount,
             description=description,
             balance_after=self.balance
         )
+
+        return transaction
 
     def can_play_games(self):
         """Check if user can play token-based games"""
