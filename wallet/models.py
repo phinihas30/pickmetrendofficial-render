@@ -3,6 +3,7 @@ from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
 from decimal import Decimal
 import uuid
+import uuid
 
 
 class Wallet(models.Model):
@@ -269,3 +270,87 @@ def create_user_wallet(sender, instance, created, **kwargs):
 def save_user_wallet(sender, instance, **kwargs):
     if hasattr(instance, 'wallet'):
         instance.wallet.save()
+
+
+class TokenPackage(models.Model):
+    """Token packages available for purchase"""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    name = models.CharField(max_length=100)
+    tokens = models.PositiveIntegerField()
+    price = models.DecimalField(max_digits=10, decimal_places=2)  # Price in INR
+    bonus_tokens = models.PositiveIntegerField(default=0)
+    description = models.TextField()
+    is_active = models.BooleanField(default=True)
+    is_popular = models.BooleanField(default=False)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['sort_order', 'price']
+        verbose_name = "Token Package"
+        verbose_name_plural = "Token Packages"
+
+    def __str__(self):
+        return f"{self.name} - {self.tokens} tokens for ₹{self.price}"
+
+    @property
+    def total_tokens(self):
+        """Total tokens including bonus"""
+        return self.tokens + self.bonus_tokens
+
+    @property
+    def price_per_token(self):
+        """Price per token in INR"""
+        return float(self.price) / self.tokens
+
+
+class TokenPurchase(models.Model):
+    """Record of token purchases"""
+    PAYMENT_STATUS_CHOICES = [
+        ('pending', 'Pending'),
+        ('completed', 'Completed'),
+        ('failed', 'Failed'),
+        ('refunded', 'Refunded'),
+    ]
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='token_purchases')
+    package = models.ForeignKey(TokenPackage, on_delete=models.CASCADE)
+
+    # Razorpay details
+    razorpay_order_id = models.CharField(max_length=100, unique=True)
+    razorpay_payment_id = models.CharField(max_length=100, blank=True, null=True)
+    razorpay_signature = models.CharField(max_length=200, blank=True, null=True)
+
+    # Purchase details
+    amount_paid = models.DecimalField(max_digits=10, decimal_places=2)
+    tokens_purchased = models.PositiveIntegerField()
+    bonus_tokens = models.PositiveIntegerField(default=0)
+    payment_status = models.CharField(max_length=20, choices=PAYMENT_STATUS_CHOICES, default='pending')
+
+    # Timestamps
+    created_at = models.DateTimeField(auto_now_add=True)
+    completed_at = models.DateTimeField(blank=True, null=True)
+
+    # Wallet transaction reference
+    wallet_transaction = models.ForeignKey(
+        'WalletTransaction',
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+        related_name='token_purchase'
+    )
+
+    class Meta:
+        ordering = ['-created_at']
+        verbose_name = "Token Purchase"
+        verbose_name_plural = "Token Purchases"
+
+    def __str__(self):
+        return f"{self.user.username} - {self.tokens_purchased} tokens - {self.get_payment_status_display()}"
+
+    @property
+    def total_tokens(self):
+        """Total tokens including bonus"""
+        return self.tokens_purchased + self.bonus_tokens

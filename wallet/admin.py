@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.utils.html import format_html
 from django.urls import reverse
 from django.utils import timezone
-from .models import Wallet, WalletTransaction, TokenRequest
+from .models import Wallet, WalletTransaction, TokenRequest, TokenPackage, TokenPurchase
 
 
 @admin.register(Wallet)
@@ -131,3 +131,78 @@ class TokenRequestAdmin(admin.ModelAdmin):
 
         self.message_user(request, f"Successfully rejected {rejected_count} token requests.")
     reject_selected_requests.short_description = "Reject selected requests"
+
+
+@admin.register(TokenPackage)
+class TokenPackageAdmin(admin.ModelAdmin):
+    list_display = ['name', 'tokens', 'bonus_tokens', 'total_tokens_display', 'price', 'price_per_token_display', 'is_popular', 'is_active', 'sort_order']
+    list_filter = ['is_active', 'is_popular', 'created_at']
+    search_fields = ['name', 'description']
+    readonly_fields = ['id', 'created_at', 'updated_at', 'price_per_token_display', 'total_tokens_display']
+    list_editable = ['is_active', 'is_popular', 'sort_order']
+
+    fieldsets = (
+        ('Package Information', {
+            'fields': ('name', 'description', 'id')
+        }),
+        ('Token Details', {
+            'fields': ('tokens', 'bonus_tokens', 'total_tokens_display')
+        }),
+        ('Pricing', {
+            'fields': ('price', 'price_per_token_display')
+        }),
+        ('Settings', {
+            'fields': ('is_active', 'is_popular', 'sort_order')
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'updated_at')
+        }),
+    )
+
+    def total_tokens_display(self, obj):
+        return f"{obj.total_tokens} tokens"
+    total_tokens_display.short_description = "Total Tokens (with bonus)"
+
+    def price_per_token_display(self, obj):
+        return f"₹{obj.price_per_token:.2f}"
+    price_per_token_display.short_description = "Price per Token"
+
+
+@admin.register(TokenPurchase)
+class TokenPurchaseAdmin(admin.ModelAdmin):
+    list_display = ['user', 'package_name', 'tokens_display', 'amount_paid', 'payment_status', 'created_at', 'razorpay_payment_id']
+    list_filter = ['payment_status', 'created_at', 'package__name']
+    search_fields = ['user__username', 'user__email', 'razorpay_order_id', 'razorpay_payment_id']
+    readonly_fields = ['id', 'created_at', 'completed_at', 'total_tokens_display']
+
+    fieldsets = (
+        ('Purchase Information', {
+            'fields': ('user', 'package', 'id')
+        }),
+        ('Token Details', {
+            'fields': ('tokens_purchased', 'bonus_tokens', 'total_tokens_display')
+        }),
+        ('Payment Details', {
+            'fields': ('amount_paid', 'payment_status', 'razorpay_order_id', 'razorpay_payment_id', 'razorpay_signature')
+        }),
+        ('Timestamps', {
+            'fields': ('created_at', 'completed_at')
+        }),
+        ('References', {
+            'fields': ('wallet_transaction',)
+        }),
+    )
+
+    def package_name(self, obj):
+        return obj.package.name
+    package_name.short_description = "Package"
+
+    def tokens_display(self, obj):
+        if obj.bonus_tokens > 0:
+            return f"{obj.tokens_purchased} + {obj.bonus_tokens} = {obj.total_tokens}"
+        return f"{obj.tokens_purchased}"
+    tokens_display.short_description = "Tokens"
+
+    def total_tokens_display(self, obj):
+        return f"{obj.total_tokens} tokens"
+    total_tokens_display.short_description = "Total Tokens"
