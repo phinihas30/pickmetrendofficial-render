@@ -20,51 +20,134 @@ class Command(BaseCommand):
         )
 
     def handle(self, *args, **options):
-        self.stdout.write('Fixing migration history...')
+        self.stdout.write('🔧 Fixing migration history and database state...')
+        force = options['force']
 
         with connection.cursor() as cursor:
-            # Check current migration state
-            cursor.execute("""
-                SELECT app, name FROM django_migrations
-                WHERE app = 'wallet'
-                ORDER BY name;
-            """)
-
-            current_migrations = cursor.fetchall()
-            self.stdout.write(f'Current wallet migrations: {current_migrations}')
-
-            # Check specific problematic migrations
-            cursor.execute("""
-                SELECT name FROM django_migrations
-                WHERE app = 'wallet' AND name IN ('0003_create_token_tables', '0004_add_default_packages')
-                ORDER BY name;
-            """)
-
-            token_migrations = [row[0] for row in cursor.fetchall()]
-            self.stdout.write(f'Token migrations in database: {token_migrations}')
-
-            has_0003 = '0003_create_token_tables' in token_migrations
-            has_0004 = '0004_add_default_packages' in token_migrations
-
-            self.stdout.write(f'Has 0003: {has_0003}, Has 0004: {has_0004}')
-
-            if has_0004 and not has_0003:
-                self.stdout.write('FIXING: 0004 exists but 0003 is missing - this causes the inconsistency')
-
-                # Mark 0003_create_token_tables as applied with a timestamp before 0004
+            try:
+                # Check current migration state
+                self.stdout.write('📊 Checking current migration state...')
                 cursor.execute("""
-                    INSERT INTO django_migrations (app, name, applied)
-                    VALUES ('wallet', '0003_create_token_tables', NOW() - INTERVAL '1 hour')
-                    ON CONFLICT (app, name) DO NOTHING;
+                    SELECT app, name FROM django_migrations
+                    WHERE app = 'wallet'
+                    ORDER BY name;
                 """)
 
-                self.stdout.write(self.style.SUCCESS('✅ Marked 0003_create_token_tables as applied'))
-            elif not has_0003 and not has_0004:
-                self.stdout.write('Neither 0003 nor 0004 are applied - this is normal for fresh database')
-            elif has_0003 and has_0004:
-                self.stdout.write('Both 0003 and 0004 are applied - migration history is consistent')
-            elif has_0003 and not has_0004:
-                self.stdout.write('0003 exists but 0004 is missing - this is normal, 0004 will be applied next')
+                current_migrations = cursor.fetchall()
+                self.stdout.write(f'Current wallet migrations: {current_migrations}')
+
+                # Check specific problematic migrations
+                cursor.execute("""
+                    SELECT name FROM django_migrations
+                    WHERE app = 'wallet' AND name IN ('0003_create_token_tables', '0004_add_default_packages')
+                    ORDER BY name;
+                """)
+
+                token_migrations = [row[0] for row in cursor.fetchall()]
+                self.stdout.write(f'Token migrations in database: {token_migrations}')
+
+                has_0003 = '0003_create_token_tables' in token_migrations
+                has_0004 = '0004_add_default_packages' in token_migrations
+
+                self.stdout.write(f'Has 0003: {has_0003}, Has 0004: {has_0004}')
+
+                # Fix migration inconsistency
+                if has_0004 and not has_0003:
+                    self.stdout.write('🚨 INCONSISTENCY DETECTED: 0004 exists but 0003 is missing')
+                    self.stdout.write('🔧 Fixing migration history...')
+
+                    cursor.execute("""
+                        INSERT INTO django_migrations (app, name, applied)
+                        VALUES ('wallet', '0003_create_token_tables', NOW() - INTERVAL '1 hour');
+                    """)
+
+                    self.stdout.write(self.style.SUCCESS('✅ Marked 0003_create_token_tables as applied'))
+                elif force:
+                    self.stdout.write('🔧 Force mode: Ensuring 0003 is marked as applied...')
+                    cursor.execute("""
+                        INSERT INTO django_migrations (app, name, applied)
+                        VALUES ('wallet', '0003_create_token_tables', NOW() - INTERVAL '1 hour')
+                        ON CONFLICT (app, name) DO NOTHING;
+                    """)
+                    self.stdout.write(self.style.SUCCESS('✅ Ensured 0003_create_token_tables is applied'))
+
+                # Ensure TokenPackage table exists
+                self.stdout.write('🔧 Ensuring TokenPackage table exists...')
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS wallet_tokenpackage (
+                        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                        name VARCHAR(100) NOT NULL,
+                        tokens INTEGER NOT NULL CHECK (tokens >= 0),
+                        price DECIMAL(10, 2) NOT NULL,
+                        bonus_tokens INTEGER NOT NULL DEFAULT 0 CHECK (bonus_tokens >= 0),
+                        description TEXT NOT NULL,
+                        is_active BOOLEAN NOT NULL DEFAULT true,
+                        is_popular BOOLEAN NOT NULL DEFAULT false,
+                        sort_order INTEGER NOT NULL DEFAULT 0 CHECK (sort_order >= 0),
+                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+                        updated_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+                    );
+                """)
+
+                # Create indexes
+                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpackage_is_active_idx ON wallet_tokenpackage (is_active);")
+                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpackage_sort_order_idx ON wallet_tokenpackage (sort_order);")
+                self.stdout.write(self.style.SUCCESS('✅ TokenPackage table ready'))
+
+                # Ensure TokenPurchase table exists
+                self.stdout.write('🔧 Ensuring TokenPurchase table exists...')
+                cursor.execute("""
+                    CREATE TABLE IF NOT EXISTS wallet_tokenpurchase (
+                        id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+                        user_id INTEGER NOT NULL,
+                        package_id UUID NOT NULL,
+                        razorpay_order_id VARCHAR(100) NOT NULL UNIQUE,
+                        razorpay_payment_id VARCHAR(100),
+                        razorpay_signature VARCHAR(200),
+                        amount_paid DECIMAL(10, 2) NOT NULL,
+                        tokens_purchased INTEGER NOT NULL CHECK (tokens_purchased >= 0),
+                        bonus_tokens INTEGER NOT NULL DEFAULT 0 CHECK (bonus_tokens >= 0),
+                        payment_status VARCHAR(20) NOT NULL DEFAULT 'pending',
+                        created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW(),
+                        completed_at TIMESTAMP WITH TIME ZONE,
+                        wallet_transaction_id UUID
+                    );
+                """)
+
+                # Add foreign key constraints (with error handling)
+                try:
+                    cursor.execute("""
+                        ALTER TABLE wallet_tokenpurchase
+                        ADD CONSTRAINT wallet_tokenpurchase_user_id_fkey
+                        FOREIGN KEY (user_id) REFERENCES auth_user (id) DEFERRABLE INITIALLY DEFERRED;
+                    """)
+                except:
+                    pass  # Constraint might already exist
+
+                try:
+                    cursor.execute("""
+                        ALTER TABLE wallet_tokenpurchase
+                        ADD CONSTRAINT wallet_tokenpurchase_package_id_fkey
+                        FOREIGN KEY (package_id) REFERENCES wallet_tokenpackage (id) DEFERRABLE INITIALLY DEFERRED;
+                    """)
+                except:
+                    pass  # Constraint might already exist
+
+                try:
+                    cursor.execute("""
+                        ALTER TABLE wallet_tokenpurchase
+                        ADD CONSTRAINT wallet_tokenpurchase_wallet_transaction_id_fkey
+                        FOREIGN KEY (wallet_transaction_id) REFERENCES wallet_wallettransaction (id) DEFERRABLE INITIALLY DEFERRED;
+                    """)
+                except:
+                    pass  # Constraint might already exist
+
+                # Create indexes
+                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_user_id_idx ON wallet_tokenpurchase (user_id);")
+                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_package_id_idx ON wallet_tokenpurchase (package_id);")
+                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_payment_status_idx ON wallet_tokenpurchase (payment_status);")
+                cursor.execute("CREATE INDEX IF NOT EXISTS wallet_tokenpurchase_created_at_idx ON wallet_tokenpurchase (created_at);")
+                self.stdout.write(self.style.SUCCESS('✅ TokenPurchase table ready'))
             
             # Ensure tables exist
             cursor.execute("""
