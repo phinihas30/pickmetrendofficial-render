@@ -1,13 +1,23 @@
 """
 Management command to fix migration history inconsistency
+This command bypasses Django's migration system to directly fix the database state
 """
 
 from django.core.management.base import BaseCommand
 from django.db import connection
+import os
+import django
 
 
 class Command(BaseCommand):
     help = 'Fix migration history inconsistency for token tables'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--force',
+            action='store_true',
+            help='Force fix even if no inconsistency detected',
+        )
 
     def handle(self, *args, **options):
         self.stdout.write('Fixing migration history...')
