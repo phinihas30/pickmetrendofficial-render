@@ -187,17 +187,31 @@ class GameSessionService:
             # Get updated wallet balance
             wallet = Wallet.objects.get(user=session.user)
             
-            # Prepare response message (NEW CORRECTED RULES)
-            if result == 'win':
-                message = f"Congratulations! You won and earned 5 tokens. Net gain: +5 tokens."
-            elif result == 'loss':
-                message = f"You lost. Loss penalty: -1 token. Net loss: -1 token."
-            elif result == 'draw':
-                message = f"Draw! Replay for free. Net change: 0 tokens."
-            elif result == 'forfeit':
-                message = f"Game forfeited. Forfeit penalty: -2 tokens. Net loss: -2 tokens."
+            # Prepare response message (GAME-SPECIFIC RULES)
+            if session.game_type == 'flappy_bird':
+                # Flappy Bird specific messages
+                pipes_passed = game_data.get('pipes_passed', 0) if game_data else 0
+                if result == 'win' and pipes_passed > 0:
+                    tokens_earned = pipes_passed * 2
+                    message = f"Flappy Bird: Passed {pipes_passed} pipes! Earned {tokens_earned} tokens (+{tokens_earned})."
+                elif result == 'loss':
+                    message = f"Flappy Bird: No pipes passed. Loss penalty: -1 token."
+                elif result == 'forfeit':
+                    message = f"Flappy Bird: Game forfeited. Forfeit penalty: -2 tokens."
+                else:
+                    message = f"Flappy Bird game completed with result: {result}"
             else:
-                message = f"Game completed with result: {result}"
+                # Other games: Standard messages
+                if result == 'win':
+                    message = f"Congratulations! You won and earned 5 tokens. Net gain: +5 tokens."
+                elif result == 'loss':
+                    message = f"You lost. Loss penalty: -1 token. Net loss: -1 token."
+                elif result == 'draw':
+                    message = f"Draw! Replay for free. Net change: 0 tokens."
+                elif result == 'forfeit':
+                    message = f"Game forfeited. Forfeit penalty: -2 tokens. Net loss: -2 tokens."
+                else:
+                    message = f"Game completed with result: {result}"
             
             return {
                 'success': True,

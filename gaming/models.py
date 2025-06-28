@@ -311,25 +311,61 @@ class GameSession(models.Model):
         if additional_data:
             self.game_data.update(additional_data)
 
-        # Update user's wallet based on result (NEW CORRECTED RULES)
+        # Update user's wallet based on result (GAME-SPECIFIC RULES)
         try:
             wallet = Wallet.objects.get(user=self.user)
-            if result == 'win':
-                # Win: +5 tokens
-                wallet.add_tokens(
-                    amount=5,
-                    transaction_type='game_win',
-                    description=f"Won {self.get_game_type_display()} game (+5 tokens)"
-                )
-                self.tokens_awarded = 5
-                self.net_token_change = 5
-            elif result == 'loss':
-                # Loss: -1 token penalty
-                wallet.spend_tokens(
-                    amount=1,
-                    transaction_type='game_loss',
-                    description=f"Lost {self.get_game_type_display()} game (-1 token penalty)"
-                )
+
+            # FLAPPY BIRD SPECIFIC RULES: +2 tokens per pipe passed, -1 if no pipes
+            if self.game_type == 'flappy_bird':
+                pipes_passed = additional_data.get('pipes_passed', 0) if additional_data else 0
+                score = additional_data.get('score', 0) if additional_data else 0
+
+                if result == 'win' and pipes_passed > 0:
+                    # Flappy Bird: +2 tokens per pipe passed
+                    tokens_earned = pipes_passed * 2
+                    wallet.add_tokens(
+                        amount=tokens_earned,
+                        transaction_type='game_win',
+                        description=f"Flappy Bird: Passed {pipes_passed} pipes (+{tokens_earned} tokens)"
+                    )
+                    self.tokens_awarded = tokens_earned
+                    self.net_token_change = tokens_earned
+                elif result == 'loss':
+                    # Flappy Bird: -1 token penalty only if no pipes passed
+                    wallet.spend_tokens(
+                        amount=1,
+                        transaction_type='game_loss',
+                        description=f"Flappy Bird: No pipes passed (-1 token penalty)"
+                    )
+                    self.tokens_awarded = 0
+                    self.net_token_change = -1
+                elif result == 'forfeit':
+                    # Flappy Bird: -2 tokens for forfeit
+                    wallet.spend_tokens(
+                        amount=2,
+                        transaction_type='game_forfeit',
+                        description=f"Flappy Bird: Game forfeited (-2 tokens penalty)"
+                    )
+                    self.tokens_awarded = 0
+                    self.net_token_change = -2
+            else:
+                # OTHER GAMES: Standard rules (+5 win, -1 loss)
+                if result == 'win':
+                    # Win: +5 tokens
+                    wallet.add_tokens(
+                        amount=5,
+                        transaction_type='game_win',
+                        description=f"Won {self.get_game_type_display()} game (+5 tokens)"
+                    )
+                    self.tokens_awarded = 5
+                    self.net_token_change = 5
+                elif result == 'loss':
+                    # Loss: -1 token penalty
+                    wallet.spend_tokens(
+                        amount=1,
+                        transaction_type='game_loss',
+                        description=f"Lost {self.get_game_type_display()} game (-1 token penalty)"
+                    )
                 self.tokens_awarded = -1
                 self.net_token_change = -1
             elif result == 'draw':
