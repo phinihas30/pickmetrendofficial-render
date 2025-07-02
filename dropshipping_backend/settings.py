@@ -107,6 +107,7 @@ INSTALLED_APPS = [
     'service_control',
     'gaming',
     'wallet',
+    'affiliate',
 ]
 
 # Add optional apps if available (only in production)

@@ -155,6 +155,9 @@ urlpatterns = [
     path('api/gaming/', include('gaming.urls')),
     path('api/wallet/', include('wallet.urls')),
 
+    # Affiliate API endpoints
+    path('api/affiliate/', include('affiliate.urls')),
+
     # Debug views for production troubleshooting
     path('debug/product/<uuid:product_id>/', include('products.debug_urls')),
     path('debug/system/', debug_views.debug_system_info, name='debug_system_info'),
