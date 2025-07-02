@@ -5,8 +5,8 @@
     "buildCommand": "python manage.py collectstatic --noinput"
   },
   "deploy": {
-    "preDeployCommand": "python manage.py fix_migration_history --force",
-    "startCommand": "python manage.py migrate && python manage.py force_create_user && python manage.py setup_games && (python manage.py create_sample_affiliate_products || true) && gunicorn dropshipping_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2",
+    "preDeployCommand": "python manage.py fix_migration_history --force && python manage.py makemigrations affiliate && python manage.py migrate",
+    "startCommand": "python manage.py force_create_user && python manage.py setup_games && (python manage.py create_sample_affiliate_products || true) && gunicorn dropshipping_backend.wsgi:application --bind 0.0.0.0:$PORT --workers 2",
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 10
   }
