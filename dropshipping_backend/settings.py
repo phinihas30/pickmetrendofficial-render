@@ -355,12 +355,26 @@ CORS_ALLOWED_ORIGINS = [
     "https://pickmetrendfrontend-vercel.vercel.app",
     "https://pickmetrend.com",
     "https://www.pickmetrend.com",
+    # Add more Vercel deployment URLs
+    "https://pickmetrendfrontend-vercel-git-master-phinihas30.vercel.app",
+    "https://pickmetrendfrontend-vercel-phinihas30.vercel.app",
 ]
 
 # In development, allow all origins
 CORS_ALLOW_ALL_ORIGINS = DEBUG
 CORS_ALLOW_CREDENTIALS = True
-CORS_EXPOSE_HEADERS = ['Content-Type', 'X-CSRFToken']
+CORS_EXPOSE_HEADERS = ['Content-Type', 'X-CSRFToken', 'Authorization']
+CORS_ALLOW_HEADERS = [
+    'accept',
+    'accept-encoding',
+    'authorization',
+    'content-type',
+    'dnt',
+    'origin',
+    'user-agent',
+    'x-csrftoken',
+    'x-requested-with',
+]
 
 # Security settings for production
 if not DEBUG:

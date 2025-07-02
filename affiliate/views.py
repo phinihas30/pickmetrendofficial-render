@@ -1,5 +1,6 @@
 from rest_framework import generics, permissions, status
 from rest_framework.response import Response
+from rest_framework.decorators import api_view, permission_classes
 from django.db import transaction
 from .models import AffiliateProduct, AffiliateClick
 from .serializers import AffiliateProductSerializer, AffiliateClickSerializer
@@ -13,7 +14,17 @@ class AffiliateProductListView(generics.ListAPIView):
     permission_classes = [permissions.IsAuthenticated]
 
     def get_queryset(self):
-        return AffiliateProduct.objects.filter(is_active=True)
+        queryset = AffiliateProduct.objects.filter(is_active=True)
+        print(f"🔍 Affiliate API called by user: {self.request.user}")
+        print(f"📦 Found {queryset.count()} active affiliate products")
+        return queryset
+
+    def list(self, request, *args, **kwargs):
+        print(f"🌐 Affiliate products API request from: {request.META.get('HTTP_ORIGIN', 'Unknown origin')}")
+        print(f"🔑 Authorization header: {request.META.get('HTTP_AUTHORIZATION', 'No auth header')[:50]}...")
+        response = super().list(request, *args, **kwargs)
+        print(f"✅ Returning {len(response.data)} products")
+        return response
 
 
 class AffiliateClickCreateView(generics.CreateAPIView):
@@ -47,3 +58,18 @@ class AffiliateClickCreateView(generics.CreateAPIView):
                 'success': False,
                 'error': str(e)
             }, status=status.HTTP_400_BAD_REQUEST)
+
+
+@api_view(['GET'])
+@permission_classes([permissions.IsAuthenticated])
+def affiliate_test(request):
+    """
+    Simple test endpoint to check if affiliate API is working
+    """
+    print(f"🧪 Affiliate test endpoint called by: {request.user}")
+    return Response({
+        'success': True,
+        'message': 'Affiliate API is working!',
+        'user': request.user.username,
+        'total_products': AffiliateProduct.objects.filter(is_active=True).count()
+    })
