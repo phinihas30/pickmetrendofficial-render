@@ -12,6 +12,7 @@ class AffiliateProductListView(generics.ListAPIView):
     """
     serializer_class = AffiliateProductSerializer
     permission_classes = [permissions.IsAuthenticated]
+    pagination_class = None  # Disable pagination for this view
 
     def get_queryset(self):
         queryset = AffiliateProduct.objects.filter(is_active=True)
