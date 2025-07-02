@@ -23,6 +23,12 @@ class AffiliateProduct(models.Model):
     def __str__(self):
         return f"{self.title} - {self.price}"
 
+    def get_formatted_price(self):
+        """Ensure price has proper INR symbol"""
+        if not self.price.startswith('₹'):
+            return f"₹{self.price}"
+        return self.price
+
 
 class AffiliateClick(models.Model):
     """

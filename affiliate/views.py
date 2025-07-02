@@ -68,9 +68,22 @@ def affiliate_test(request):
     Simple test endpoint to check if affiliate API is working
     """
     print(f"🧪 Affiliate test endpoint called by: {request.user}")
+
+    # Get sample product to test price encoding
+    sample_product = AffiliateProduct.objects.filter(is_active=True).first()
+    price_debug = None
+    if sample_product:
+        price_debug = {
+            'raw_price': sample_product.price,
+            'price_length': len(sample_product.price),
+            'price_bytes': [ord(c) for c in sample_product.price[:10]],  # First 10 chars
+            'formatted_price': sample_product.get_formatted_price()
+        }
+
     return Response({
         'success': True,
         'message': 'Affiliate API is working!',
         'user': request.user.username,
-        'total_products': AffiliateProduct.objects.filter(is_active=True).count()
+        'total_products': AffiliateProduct.objects.filter(is_active=True).count(),
+        'price_debug': price_debug
     })
