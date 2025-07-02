@@ -6,6 +6,20 @@ class Command(BaseCommand):
     help = 'Create sample affiliate products for testing'
 
     def handle(self, *args, **options):
+        try:
+            # Check if the affiliate tables exist
+            from django.db import connection
+            with connection.cursor() as cursor:
+                cursor.execute("SELECT 1 FROM affiliate_affiliateproduct LIMIT 1;")
+        except Exception as e:
+            self.stdout.write(
+                self.style.WARNING(f'Affiliate tables not ready yet: {e}')
+            )
+            self.stdout.write(
+                self.style.WARNING('Skipping sample data creation. Tables will be created on next deployment.')
+            )
+            return
+
         sample_products = [
             {
                 'title': 'Apple iPhone 15 Pro Max (256GB) - Natural Titanium',
