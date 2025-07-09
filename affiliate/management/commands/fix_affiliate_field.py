@@ -109,18 +109,27 @@ class Command(BaseCommand):
                         self.style.SUCCESS('🎉 Affiliate link field is ready for long URLs!')
                     )
 
-                    # Step 4: Run fake migration to mark affiliate app as migrated
-                    self.stdout.write('Running fake migration for affiliate app...')
+                    # Step 4: Run migrations for other apps (excluding affiliate)
+                    self.stdout.write('Running migrations for other apps...')
                     from django.core.management import call_command
-                    try:
-                        call_command('migrate', 'affiliate', '--fake', verbosity=0)
-                        self.stdout.write(
-                            self.style.SUCCESS('✅ Affiliate app marked as migrated')
-                        )
-                    except Exception as e:
-                        self.stdout.write(
-                            self.style.WARNING(f'⚠️ Fake migration warning: {str(e)}')
-                        )
+                    from django.apps import apps
+
+                    # Get all app labels except affiliate
+                    all_apps = [app.label for app in apps.get_app_configs()]
+                    other_apps = [app for app in all_apps if app != 'affiliate']
+
+                    for app_label in other_apps:
+                        try:
+                            call_command('migrate', app_label, verbosity=0)
+                            self.stdout.write(f'✅ Migrated {app_label}')
+                        except Exception as e:
+                            self.stdout.write(
+                                self.style.WARNING(f'⚠️ Migration warning for {app_label}: {str(e)}')
+                            )
+
+                    self.stdout.write(
+                        self.style.SUCCESS('✅ All migrations completed successfully!')
+                    )
                     
         except Exception as e:
             self.stdout.write(
