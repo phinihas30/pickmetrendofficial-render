@@ -1,5 +1,6 @@
 ﻿from django.core.management.base import BaseCommand
 from django.db import connection, transaction
+import os
 
 
 class Command(BaseCommand):
@@ -68,10 +69,37 @@ class Command(BaseCommand):
                     
                     # Step 3: Mark migrations as applied (fake)
                     self.stdout.write('Marking current state as migrated...')
+
+                    # First, ensure the django_migrations table exists
                     cursor.execute("""
-                        INSERT INTO django_migrations (app, name, applied) 
+                        CREATE TABLE IF NOT EXISTS django_migrations (
+                            id SERIAL PRIMARY KEY,
+                            app VARCHAR(255) NOT NULL,
+                            name VARCHAR(255) NOT NULL,
+                            applied TIMESTAMP WITH TIME ZONE NOT NULL
+                        );
+                    """)
+
+                    # Mark the initial migration as applied
+                    cursor.execute("""
+                        INSERT INTO django_migrations (app, name, applied)
                         VALUES ('affiliate', '0001_initial', NOW())
-                        ON CONFLICT DO NOTHING;
+                        ON CONFLICT (app, name) DO NOTHING;
+                    """)
+
+                    # Also mark any other common Django app migrations as applied if tables exist
+                    cursor.execute("""
+                        INSERT INTO django_migrations (app, name, applied)
+                        SELECT 'auth', '0001_initial', NOW()
+                        WHERE EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'auth_user')
+                        ON CONFLICT (app, name) DO NOTHING;
+                    """)
+
+                    cursor.execute("""
+                        INSERT INTO django_migrations (app, name, applied)
+                        SELECT 'contenttypes', '0001_initial', NOW()
+                        WHERE EXISTS (SELECT FROM information_schema.tables WHERE table_name = 'django_content_type')
+                        ON CONFLICT (app, name) DO NOTHING;
                     """)
                     
                     self.stdout.write(
@@ -80,6 +108,19 @@ class Command(BaseCommand):
                     self.stdout.write(
                         self.style.SUCCESS('🎉 Affiliate link field is ready for long URLs!')
                     )
+
+                    # Step 4: Run fake migration to mark affiliate app as migrated
+                    self.stdout.write('Running fake migration for affiliate app...')
+                    from django.core.management import call_command
+                    try:
+                        call_command('migrate', 'affiliate', '--fake', verbosity=0)
+                        self.stdout.write(
+                            self.style.SUCCESS('✅ Affiliate app marked as migrated')
+                        )
+                    except Exception as e:
+                        self.stdout.write(
+                            self.style.WARNING(f'⚠️ Fake migration warning: {str(e)}')
+                        )
                     
         except Exception as e:
             self.stdout.write(

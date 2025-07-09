@@ -1,1 +1,1 @@
-﻿web: python manage.py fix_affiliate_field && python manage.py migrate && python manage.py collectstatic --noinput && gunicorn pickmetrendofficial.wsgi:application
+﻿web: python manage.py fix_affiliate_field && python manage.py migrate --fake affiliate && python manage.py migrate && python manage.py collectstatic --noinput && gunicorn pickmetrendofficial.wsgi:application
