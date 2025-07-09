@@ -11,7 +11,7 @@ class AffiliateProduct(models.Model):
     title = models.CharField(max_length=255, help_text="Product title")
     image_url = models.URLField(help_text="Product image URL")
     price = models.CharField(max_length=50, help_text="Product price (e.g., ₹1,999)")
-    affiliate_link = models.URLField(help_text="Amazon affiliate link")
+    affiliate_link = models.URLField(max_length=1000, help_text="Amazon affiliate link (supports long URLs)")
     reward_tokens = models.PositiveIntegerField(default=1, help_text="Tokens rewarded for clicking")
     is_active = models.BooleanField(default=True, help_text="Whether product is active")
     created_at = models.DateTimeField(auto_now_add=True)

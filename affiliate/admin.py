@@ -1,13 +1,43 @@
 from django.contrib import admin
+from django import forms
 from .models import AffiliateProduct, AffiliateClick
+
+
+class AffiliateProductForm(forms.ModelForm):
+    """
+    Custom form for AffiliateProduct with enhanced affiliate_link field
+    """
+    class Meta:
+        model = AffiliateProduct
+        fields = '__all__'
+        widgets = {
+            'affiliate_link': forms.Textarea(attrs={
+                'rows': 3,
+                'cols': 80,
+                'placeholder': 'Paste your full Amazon affiliate link here (supports up to 1000 characters)',
+                'style': 'font-family: monospace; font-size: 12px;'
+            }),
+            'title': forms.TextInput(attrs={
+                'size': 80,
+                'placeholder': 'Enter product title'
+            }),
+            'image_url': forms.URLInput(attrs={
+                'size': 80,
+                'placeholder': 'Enter product image URL'
+            }),
+            'price': forms.TextInput(attrs={
+                'placeholder': 'e.g., ₹1,999 or 1999'
+            })
+        }
 
 
 @admin.register(AffiliateProduct)
 class AffiliateProductAdmin(admin.ModelAdmin):
     """
-    Admin interface for AffiliateProduct
+    Admin interface for AffiliateProduct with enhanced affiliate link support
     """
-    list_display = ['title', 'price', 'reward_tokens', 'is_active', 'created_at']
+    form = AffiliateProductForm
+    list_display = ['title', 'price', 'reward_tokens', 'is_active', 'short_affiliate_link', 'created_at']
     list_filter = ['is_active', 'reward_tokens', 'created_at']
     search_fields = ['title', 'price']
     readonly_fields = ['id', 'created_at', 'updated_at']
@@ -25,6 +55,13 @@ class AffiliateProductAdmin(admin.ModelAdmin):
             'classes': ('collapse',)
         })
     )
+
+    def short_affiliate_link(self, obj):
+        """Display a shortened version of the affiliate link in list view"""
+        if len(obj.affiliate_link) > 50:
+            return f"{obj.affiliate_link[:47]}..."
+        return obj.affiliate_link
+    short_affiliate_link.short_description = 'Affiliate Link'
 
 
 @admin.register(AffiliateClick)

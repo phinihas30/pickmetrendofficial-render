@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AffiliateProduct } from '../../services/affiliateService';
 import { toast } from 'react-toastify';
 import affiliateService from '../../services/affiliateService';
+import CompactShareButton from '../ui/CompactShareButton';
 
 interface AffiliateProductCardProps {
   product: AffiliateProduct;
@@ -79,7 +80,7 @@ const AffiliateProductCard: React.FC<AffiliateProductCardProps> = ({
   return (
     <div className="bg-white rounded-lg shadow-md overflow-hidden hover:shadow-lg transition-shadow duration-300">
       {/* Product Image */}
-      <div className="aspect-w-16 aspect-h-9 bg-gray-200">
+      <div className="relative aspect-w-16 aspect-h-9 bg-gray-200">
         <img
           src={product.image_url}
           alt={product.title}
@@ -89,6 +90,16 @@ const AffiliateProductCard: React.FC<AffiliateProductCardProps> = ({
             target.src = 'https://via.placeholder.com/400x300?text=Product+Image';
           }}
         />
+
+        {/* Share Button - Top Right Corner */}
+        <div className="absolute top-2 right-2">
+          <CompactShareButton
+            productName={`Check out this amazing deal: ${product.title}`}
+            productUrl={product.affiliate_link}
+            productPrice={product.price}
+            productImage={product.image_url}
+          />
+        </div>
       </div>
 
       {/* Product Info */}

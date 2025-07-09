@@ -9,6 +9,8 @@ const AffiliateDeals: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [totalTokensEarned, setTotalTokensEarned] = useState(0);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [productsPerPage] = useState(8);
   const { user } = useAuth();
 
   useEffect(() => {
@@ -32,6 +34,30 @@ const AffiliateDeals: React.FC = () => {
 
   const handleTokensEarned = (tokens: number) => {
     setTotalTokensEarned(prev => prev + tokens);
+  };
+
+  // Pagination logic
+  const totalPages = Math.ceil(products.length / productsPerPage);
+  const startIndex = (currentPage - 1) * productsPerPage;
+  const endIndex = startIndex + productsPerPage;
+  const currentProducts = products.slice(startIndex, endIndex);
+
+  const goToPage = (page: number) => {
+    setCurrentPage(page);
+    // Scroll to top of products section
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const goToPreviousPage = () => {
+    if (currentPage > 1) {
+      goToPage(currentPage - 1);
+    }
+  };
+
+  const goToNextPage = () => {
+    if (currentPage < totalPages) {
+      goToPage(currentPage + 1);
+    }
   };
 
   if (loading) {
@@ -115,15 +141,107 @@ const AffiliateDeals: React.FC = () => {
             <p className="text-gray-600">Check back later for new affiliate deals!</p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-            {products.map((product) => (
-              <AffiliateProductCard
-                key={product.id}
-                product={product}
-                onTokensEarned={handleTokensEarned}
-              />
-            ))}
-          </div>
+          <>
+            {/* Products Grid */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6 mb-12">
+              {currentProducts.map((product) => (
+                <AffiliateProductCard
+                  key={product.id}
+                  product={product}
+                  onTokensEarned={handleTokensEarned}
+                />
+              ))}
+            </div>
+
+            {/* Pagination Controls */}
+            {totalPages > 1 && (
+              <div className="flex flex-col items-center space-y-4">
+                {/* Page Info */}
+                <div className="text-center">
+                  <p className="text-gray-600">
+                    Showing <span className="font-semibold text-purple-600">{startIndex + 1}</span> to{' '}
+                    <span className="font-semibold text-purple-600">{Math.min(endIndex, products.length)}</span> of{' '}
+                    <span className="font-semibold text-purple-600">{products.length}</span> products
+                  </p>
+                </div>
+
+                {/* Pagination Buttons */}
+                <div className="flex items-center space-x-2">
+                  {/* Previous Button */}
+                  <button
+                    onClick={goToPreviousPage}
+                    disabled={currentPage === 1}
+                    className={`flex items-center px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
+                      currentPage === 1
+                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : 'bg-white text-purple-600 border border-purple-200 hover:bg-purple-50 hover:border-purple-300 shadow-md hover:shadow-lg'
+                    }`}
+                  >
+                    <svg className="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 19l-7-7 7-7" />
+                    </svg>
+                    Previous
+                  </button>
+
+                  {/* Page Numbers */}
+                  <div className="flex items-center space-x-1">
+                    {Array.from({ length: totalPages }, (_, index) => {
+                      const page = index + 1;
+                      const isCurrentPage = page === currentPage;
+
+                      // Show first page, last page, current page, and pages around current page
+                      const showPage =
+                        page === 1 ||
+                        page === totalPages ||
+                        (page >= currentPage - 1 && page <= currentPage + 1);
+
+                      if (!showPage) {
+                        // Show ellipsis for gaps
+                        if (page === currentPage - 2 || page === currentPage + 2) {
+                          return (
+                            <span key={page} className="px-2 py-1 text-gray-400">
+                              ...
+                            </span>
+                          );
+                        }
+                        return null;
+                      }
+
+                      return (
+                        <button
+                          key={page}
+                          onClick={() => goToPage(page)}
+                          className={`w-10 h-10 rounded-lg font-medium transition-all duration-200 ${
+                            isCurrentPage
+                              ? 'bg-gradient-to-r from-purple-600 to-pink-600 text-white shadow-lg'
+                              : 'bg-white text-purple-600 border border-purple-200 hover:bg-purple-50 hover:border-purple-300 shadow-md hover:shadow-lg'
+                          }`}
+                        >
+                          {page}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Next Button */}
+                  <button
+                    onClick={goToNextPage}
+                    disabled={currentPage === totalPages}
+                    className={`flex items-center px-4 py-2 rounded-lg font-medium transition-all duration-200 ${
+                      currentPage === totalPages
+                        ? 'bg-gray-100 text-gray-400 cursor-not-allowed'
+                        : 'bg-white text-purple-600 border border-purple-200 hover:bg-purple-50 hover:border-purple-300 shadow-md hover:shadow-lg'
+                    }`}
+                  >
+                    Next
+                    <svg className="w-4 h-4 ml-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                    </svg>
+                  </button>
+                </div>
+              </div>
+            )}
+          </>
         )}
 
         {/* Footer Info */}
