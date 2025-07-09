@@ -1,4 +1,4 @@
-﻿# Clean migration to fix affiliate link length
+﻿# Migration to mark current database state as migrated
 from django.db import migrations
 
 
@@ -7,36 +7,11 @@ class Migration(migrations.Migration):
     dependencies = []
 
     operations = [
-        # Use a safe SQL command that won't fail if already applied
+        # This is a no-op migration that just marks the current state
+        # The database already has the tables, so we just need to record
+        # that migrations have been applied
         migrations.RunSQL(
-            sql="""
-            DO $$
-            BEGIN
-                -- Check if the table exists and column needs to be altered
-                IF EXISTS (
-                    SELECT 1 FROM information_schema.columns 
-                    WHERE table_name = 'affiliate_affiliateproduct' 
-                    AND column_name = 'affiliate_link' 
-                    AND character_maximum_length = 200
-                ) THEN
-                    ALTER TABLE affiliate_affiliateproduct 
-                    ALTER COLUMN affiliate_link TYPE VARCHAR(1000);
-                END IF;
-            END $$;
-            """,
-            reverse_sql="""
-            DO $$
-            BEGIN
-                IF EXISTS (
-                    SELECT 1 FROM information_schema.columns 
-                    WHERE table_name = 'affiliate_affiliateproduct' 
-                    AND column_name = 'affiliate_link' 
-                    AND character_maximum_length = 1000
-                ) THEN
-                    ALTER TABLE affiliate_affiliateproduct 
-                    ALTER COLUMN affiliate_link TYPE VARCHAR(200);
-                END IF;
-            END $$;
-            """
+            sql="-- Database tables already exist, marking as migrated",
+            reverse_sql="-- No reverse needed"
         ),
     ]
